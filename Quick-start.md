@@ -14,16 +14,35 @@ To install dependencies using `pip`, do
 
 `intronIC` was built and tested on Linux, but should run on Windows or Mac OSes without much trouble (I say that now...).
 
+## Useful arguments
+
+The required arguments for any classification run include a name (`-n`), along with:
+
+1. Genome (`-g`) and annotation/BED (`-a`, `-b`) files or,
+2. Intron sequences file (`-q`) (see [[Configuration]] for formatting information, which matches the reference sequence format)
+
+By default, `intronIC` **includes non-canonical introns**, and considers **only the longest isoform of each gene**. Helpful arguments may include:
+
+* `-p` | parallel processes, which can significantly reduce runtime
+
+* `--no_nc` | exclude introns with non-canonical (non-GT-AG, GC-AG, AT-AC) boundaries
+
+* `-i` | include introns from multiple isoforms of the same gene (default: longest isoform only)
+
+* `-v` | include introns with overlapping boundaries (e.g. alt. 5'/3' boundaries) across multiple isoforms (if `-i`)
+
+## Running on test dataset
+
 To test the installation, change to the `test_data` subdirectory, which contains Ensembl annotations for chr 19 of the human genome.
 
-## Classify annotated introns
+### Classify annotated introns
 
 * `../intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens`
 
-## Extract all annotated intron sequences
+### Extract all annotated intron sequences
 
 If you just want to retrieve all annotated intron sequences, add the `-s` flag:
 
 * `../intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens -s`
 
-See the rest of the Wiki for more extensive details about output files, run modes, etc.
+See the rest of the Wiki for more extensive details about [[output files|Output-files]], [[usage info|Usage-info]], etc.
