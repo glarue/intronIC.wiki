@@ -5,6 +5,8 @@
 1. Score all annotated introns against expectations for U12 introns, and classify introns as either U2- or U12-type using a support-vector machine (SVM)-based approach.
 2. Retrieve all annotated intron sequences and associated metadata (using the `-s` flag).
 
+See [[Quick start|Quick-start]] for instructions on getting set up and checking your installation on test data.
+
 Importantly, by default `intronIC` _only processes introns with unique coordinates from the longest annotated isoform for each gene_ (though this behavior is adjustable). Therefore, the same intron from multiple isoforms will only be included once, and named based upon the longest isoform. See [[Configuration]] for additional caveats.
 
 `intronIC` should be able to process most annotations (even kinda crappy ones) provided they roughly adhere to [GFF3/GTF](https://en.wikipedia.org/wiki/General_feature_format) formatting standards, and produces a set of output files described in detail below. At a high level, it works by aggregating all of the CDS/exon sequences under their parent transcripts and/or genes based on the parent-child relationships given by the last column in the annotation file. 
