@@ -54,4 +54,4 @@ The default scoring PWMs are a combination of introns  supported by multiple pub
 
 A matrix derived from branch point sequences in conserved U2 introns (based on data from [Pineda and Bradley 2018](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5959240)). Used in cases where the number of experimental introns is too low to construct a robust U2 branch point matrix.
 
-### Note: Any/all of the above files can be replaced as the defaults either permanently by modifying the existing files, or in one-off fashion using the '-m' and '-r[2, 12]' command line arguments
+### Note: Any/all of the above files can be replaced as the defaults either permanently by modifying the existing files, or in one-off fashion using the '--pwms' and '--r[2, 12]' command line arguments
