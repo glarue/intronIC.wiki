@@ -25,7 +25,7 @@ A mapping table of unique, scored intron labels and their corresponding duplicat
 All of the annotated intron sequences, including any introns not meeting scoring criteria (e.g. too short, including non-ATCG characters in scoring regions, etc.; including duplicate introns if `-d`):
 
 1. label (without score)
-2. score (or '`-`' if run with `-s`)
+2. score (or '`.`' if run with `-s`)
 3. upstream (5′ exon) sequence (200 nt by default)
 4. intron sequence
 5. downstream (3′ exon) sequence (200 nt by default)
@@ -43,7 +43,7 @@ A BED format file of intron coorindates with U12 probabilty scores and labels:
 
 ## `log.iic`
 
-A log of all of the information generated during operation, including total number of introns processed, omitted, etc., and total number of U12 introns identified.
+A log of all of the information generated during operation, including total number of introns processed, excluded, etc., and total number of U12-type introns identified.
 
 ## `pwms.iic`
 
@@ -51,21 +51,21 @@ A FASTA file of the PWMs used, including those built from the experimental datas
 
 ## `meta.iic`
 
-A hodgepodge of other intron data (ordered by increasing U12 score):
+A hodgepodge of other data about each intron (ordered by increasing U12 score):
 
-1. intron label
-2. relative score based upon score threshold (U12-type: >0)
-3. terminal dinucleotides (e.g. 'GT-AG', 'AT-AC')
-4. intron motif string (5', BPS, 3')
-5. BPS location in relation to the 3' end of the intron
-6. intron length
+1. label
+2. relative score based upon score threshold (U2 <= 0 < U12)
+3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
+4. motif string (5', BPS, 3')
+5. BPS location in context of 3' end
+6. length (bp)
 7. parent transcript
 8. parent gene
-9. ordinal intron position in transcript
+9. ordinal position in transcript
 10. total introns in transcript
-11. fractional position of intron in transcript as a percentage of the coding length, e.g. 50.0 for an intron that interrupts the coding sequence between codons 15 and 16 out of 30.
-12. intron phase
-13. binary classification made by the classifier ('u12' or 'u2'), which may include many lower-probability U12-type introns
+11. fractional position in transcript as a percentage of the coding length, e.g. 50.0 for an intron that interrupts the coding sequence between codons 15 and 16 out of 30.
+12. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
+13. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities lower than the specified threshold)
 
 ## `score_info.iic`
 
@@ -75,12 +75,12 @@ Various scoring information (in order of increasing score).
 2. relative score (maximum precision); U2 <= 0 < U12
 3. SVM-assigned U12 probability score (0-100) (averaged across `N` SVM classifiers if `--subsample_n N`)
 4. 5′ sequence used for scoring
-5. 5′ raw score
+5. 5′ log-ratio score
 6. 5′ z-score
 7. branch point sequence used for scoring
-8. branch point raw score
+8. branch point log-ratio score
 9. branch point z-score
 10. 3' sequence used for scoring
-11. 3' raw score
+11. 3' log-ratio score
 12. 3' z-score
-13. distance from hyperplane, e.g. the raw classifier output prior to scikit-learn's implementation of [Platt scaling](https://en.wikipedia.org/wiki/Platt_scaling) to convert distances to probabilities
+13. distance from hyperplane, e.g. the raw classifier output prior to scikit-learn's implementation of [Platt scaling](https://en.wikipedia.org/wiki/Platt_scaling) to convert distances to probabilities.
