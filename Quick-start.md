@@ -1,5 +1,14 @@
 # Quick start/testing
 
+First, clone the repo to your local machine:
+
+```
+git clone https://github.com/glarue/intronIC.git`
+cd intronIC
+```
+
+You may also wish to add `intronIC` to your system path (how you do this is platform-dependent).
+
 ## Dependencies
 
 * [Python >=3.3](https://www.python.org/downloads/)
@@ -8,7 +17,7 @@
 * [biogl](https://github.com/glarue/biogl)
 * [matplotlib](https://matplotlib.org/) (optional, required for plotting)
 
-To install dependencies using `pip`, do
+To install all dependencies using `pip`, do
 
 `python -m pip install numpy scipy matplotlib scikit-learn biogl`
 
