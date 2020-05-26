@@ -38,7 +38,7 @@ A BED format file of intron coorindates with U12 probabilty scores and labels:
 2. start coordinate (0-indexed)
 3. stop coordinate (1-indexed)
 4. label (including rounded score in label)
-5. U12 probability score
+5. U12-type probability score (0-100)
 6. strand
 
 ## `log.iic`
