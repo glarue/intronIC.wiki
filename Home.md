@@ -8,4 +8,4 @@
 * [Output files](Output-files)
 * [[Configuration]]
 * [Example usage](Example-usage)
-* [Full usage info](Usage-info)]
+* [Full usage info](Usage-info)
