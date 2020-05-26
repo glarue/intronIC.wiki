@@ -1,6 +1,6 @@
 # Data filtering notes
 
-* When scoring introns, `intronIC` *only processes introns with unique coordinates*, and by default only includes introns from the longest isoform for a given gene. If run with `-i` (to include multiple isoforms), introns with duplicate coordinates are still excluded; in such cases, introns from the **longest isoform** (computed as the sum of the component coding sequences) will be preferentially included over introns with identical coordinates from shorter isoforms. Duplicate introns may optionally be included in the sequences output file using `-d`.
+* When scoring introns, `intronIC` *only processes introns with unique coordinates*, and by default only includes introns *from the longest isoform for a given gene*. If run with `-i` (to include multiple isoforms), introns with duplicate coordinates are still excluded; in such cases, introns from the **longest isoform** (computed as the sum of the component coding sequences) will be preferentially included over introns with identical coordinates from shorter isoforms. Duplicate introns may optionally be included in the sequences output file using `-d`.
 
 * There are a number of criteria by which introns may be omitted from the processed data, depending on run options. These introns will be included in the `bed.iic` and `introns.iic` files (and summarized in `log.iic`), however, tagged with `[o:x]` where `x` is one of the following:
   * `s` | short: Introns that are shorter than 30 nt (by default) cannot be scored, due to length requirements for the scored sub-sequences.

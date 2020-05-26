@@ -28,7 +28,7 @@ To install all dependencies using `pip`, do
 The required arguments for any classification run include a name (`-n`), along with:
 
 1. Genome (`-g`) and annotation/BED (`-a`, `-b`) files or,
-2. Intron sequences file (`-q`) (see [[Configuration]] for formatting information, which matches the reference sequence format)
+2. Intron sequences file (`-q`) (see [[Training data and PWMS|Training-data-and-PWMs]] for formatting information, which matches the reference sequence format)
 
 By default, `intronIC` **includes non-canonical introns**, and considers **only the longest isoform of each gene**. Helpful arguments may include:
 
