@@ -3,19 +3,21 @@
 To get full usage information for `intronIC`, do `intronIC --help`, which will output the following:
 
 ```
-usage: intronIC [-h] [-g GENOME] [-a ANNOTATION] -n SPECIES_NAME
+usage: intronIC [-h] [-g GENOME] [-a ANNOTATION] [-b BED_FILE] -n SPECIES_NAME
                 [-q SEQUENCE_FILE] [-f {cds,exon}] [-s] [--no_nc] [-i] [-v]
-                [-m {matrix file} [{matrix file} ...]]
-                [--r12 {reference U12 intron sequences}]
-                [--r2 {reference U2 intron sequences}] [--no_plot]
-                [--format_info] [-d] [-u] [--na] [-t 0-100] [--ns]
-                [--5c start stop] [--3c start stop] [--bpc start stop]
-                [-r {five,bp,three} [{five,bp,three} ...]] [--afn]
-                [--recursive] [--n_subsample N_SUBSAMPLE]
-                [--cv_processes CV_PROCESSES] [-p PROCESSES]
-                [--matrix_score_info] [-C HYPERPARAMETER_C]
+                [--pwms {PWM files)} [{PWM file(s} ...]]
+                [--reference_u12s {reference U12 intron sequences}]
+                [--reference_u2s {reference U2 intron sequences}] [--no_plot]
+                [--format_info] [-d] [-u] [--no_abbreviate] [-t 0-100]
+                [--no_sequence_output] [--five_score_coords start stop]
+                [--three_score_coords start stop]
+                [--branch_point_coords start stop]
+                [-r {five,bp,three} [{five,bp,three} ...]]
+                [--abbreviate_filenames] [--recursive]
+                [--n_subsample N_SUBSAMPLE] [--cv_processes CV_PROCESSES]
+                [-p PROCESSES] [--matrix_score_info] [-C HYPERPARAMETER_C]
                 [--min_intron_len MIN_INTRON_LEN] [--pseudocount PSEUDOCOUNT]
-                [--exons_as_flanks] [-b BED_FILE]
+                [--exons_as_flanks]
 
 intronIC (intron Interrogator and Classifier) is a script which collects all
 of the annotated introns found in a genome/annotation file pair, and produces
@@ -48,15 +50,15 @@ optional arguments:
                         coding length, etc.) to be included. This will
                         include, for instance, introns with alternative 5′/3′
                         boundaries (default: False)
-  -m {matrix file} [{matrix file} ...], --matrices {matrix file} [{matrix file} ...]
-                        One or more matrices to use in place of the defaults.
-                        Must follow the formatting described by the
-                        --format_info option (default: None)
-  --r12 {reference U12 intron sequences}, --reference_u12s {reference U12 intron sequences}
+  --pwms {PWM file(s)} [{PWM file(s)} ...]
+                        One or more PWMs to use in place of the defaults. Must
+                        follow the formatting described by the --format_info
+                        option (default: None)
+  --reference_u12s {reference U12 intron sequences}, --r12 {reference U12 intron sequences}
                         introns.iic file with custom reference introns to be
                         used for setting U12 scoring expectation, including
                         flanking regions (default: None)
-  --r2 {reference U2 intron sequences}, --reference_u2s {reference U2 intron sequences}
+  --reference_u2s {reference U2 intron sequences}, --r2 {reference U2 intron sequences}
                         introns.iic file with custom reference introns to be
                         used for setting U12 scoring expectation, including
                         flanking regions (default: None)
@@ -72,27 +74,27 @@ optional arguments:
                         Use a simple naming scheme for introns instead of the
                         verbose, metadata-laden default format (default:
                         False)
-  --na, --no_abbreviate
+  --no_abbreviate, --na
                         Use the provided species name in full within the
                         output files (default: False)
   -t 0-100, --threshold 0-100
                         Threshold value of the SVM-calculated probability of
                         being a U12 to determine output statistics (default:
                         90)
-  --ns, --no_sequence_output
+  --no_sequence_output, --ns
                         Do not create a file with the full intron sequences of
                         all annotated introns (default: False)
-  --5c start stop, --five_score_coords start stop
+  --five_score_coords start stop, --5c start stop
                         Coordinates describing the 5' sequence to be scored,
                         relative to the 5' splice site (e.g. position 0 is the
                         first base of the intron); half-closed interval
                         [start, stop) (default: (-3, 9))
-  --3c start stop, --three_score_coords start stop
+  --three_score_coords start stop, --3c start stop
                         Coordinates describing the 3' sequence to be scored,
                         relative to the 3' splice site (e.g. position -1 is
                         the last base of the intron); half-closed interval
                         (start, stop] (default: (-10, 4))
-  --bpc start stop, --branch_point_coords start stop
+  --branch_point_coords start stop, --bpc start stop
                         Coordinates describing the region to search for branch
                         point sequences, relative to the 3' splice site (e.g.
                         position -1 is the last base of the intron); half-
@@ -100,7 +102,7 @@ optional arguments:
   -r {five,bp,three} [{five,bp,three} ...], --scoring_regions {five,bp,three} [{five,bp,three} ...]
                         Intron sequence regions to include in intron score
                         calculations. (default: ('five', 'bp'))
-  --afn, --abbreviate_filenames
+  --abbreviate_filenames, --afn
                         Use abbreviated species name when creating output
                         filenames. (default: False)
   --recursive           Generate new scoring matrices and training data using
@@ -137,17 +139,17 @@ optional arguments:
                         0-div errors (default: 0.0001)
   --exons_as_flanks     Use entire up/downstream exonic sequence as flank
                         sequence in output (default: False)
-  -b BED_FILE, --bed BED_FILE
-                        Supply intron coordinates in BED format (default:
-                        None)
 
-required arguments (-g, -a | -q):
+required arguments (-g, [-a, -b] | -q):
   -g GENOME, --genome GENOME
                         Genome file in FASTA format (gzip compatible)
                         (default: None)
   -a ANNOTATION, --annotation ANNOTATION
                         Annotation file in gff/gff3/gtf format (gzip
                         compatible) (default: None)
+  -b BED_FILE, --bed BED_FILE
+                        Supply intron coordinates in BED format (default:
+                        None)
   -n SPECIES_NAME, --species_name SPECIES_NAME
                         Binomial species name, used in output file and intron
                         label formatting. It is recommended to include at
