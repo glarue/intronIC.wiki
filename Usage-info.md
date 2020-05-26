@@ -43,13 +43,15 @@ optional arguments:
                         from scoring (default: False)
   -i, --allow_multiple_isoforms
                         Include non-duplicate introns from isoforms other than
-                        the longest in the scored intron set (default: False)
-  -v, --allow_intron_overlap
-                        Allow introns with boundaries that overlap other
-                        introns from higher-priority transcripts (longer
-                        coding length, etc.) to be included. This will
-                        include, for instance, introns with alternative 5′/3′
-                        boundaries (default: False)
+                        the longest in the scored intron set (including those
+                        with alt. splice boundaries unless also -v (default:
+                        False)
+  -v, --no_intron_overlap
+                        Requires -i (or weird annotations). Exclude any
+                        introns with boundaries that overlap other introns
+                        from higher-priority transcripts (longer coding
+                        length, etc.). This will exclude, for example, introns
+                        with alternative 5′/3′ boundaries (default: False)
   --pwms {PWM file(s)} [{PWM file(s)} ...]
                         One or more PWMs to use in place of the defaults. Must
                         follow the formatting described by the --format_info
