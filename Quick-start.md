@@ -19,7 +19,7 @@ You may also wish to add `intronIC` to your system path (how you do this is plat
 
 To install all dependencies using `pip`, do
 
-`python -m pip install numpy scipy matplotlib scikit-learn biogl`
+`python3 -m pip install numpy scipy matplotlib scikit-learn biogl`
 
 `intronIC` was built and tested on Linux, but should run on Windows or Mac OSes without much trouble (I say that now...).
 
