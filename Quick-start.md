@@ -40,8 +40,6 @@ By default, `intronIC` **includes non-canonical introns**, and considers **only 
 
 * `-i` | include introns from multiple isoforms of the same gene (default: longest isoform only)
 
-* `-v` | exclude introns with overlapping boundaries (e.g. alt. 5'/3' boundaries); usually requires `-i` (unless you're annotations are weird)
-
 ## Running on test dataset
 
 To test the installation, change to the `test_data` subdirectory, which contains Ensembl annotations for chr 19 of the human genome.
@@ -57,6 +55,14 @@ If you just want to retrieve all annotated intron sequences, add the `-s` flag:
 * `../intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens -s`
 
 See the rest of the Wiki for more extensive details about [[output files|Output-files]], [[usage info|Usage-info]], etc.
+
+## A note on the `-n` (name) argument
+
+By default, `intronIC` expects names in binomial (genus, species) form separated by a non-alphanumeric character, e.g. 'homo_sapiens', 'homo.sapiens', etc. `intronIC` then formats that name internally into a tag that it uses to label all output intron IDs, ignoring anything past the second non-alphanumeric character.
+
+Output *files*, on the other hand, are named using the full name supplied via `-n`. If you'd prefer to have it leave whatever argument you supply to `-n` unmodified, use the `--na` flag.
+
+If you are running multiple versions of the same species and would like to keep the same species abbreviations in the output intron data, simply add a tag to the end of the name, e.g. "homo_sapiens.v2"; the tags within files will be consistent ("HomSap"), but the file names across runs will be distinct.
 
 ## Resource usage
 
