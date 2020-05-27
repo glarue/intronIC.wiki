@@ -2,7 +2,7 @@
 
 Default data files can be found in the `intronIC_data` directory. They consist of the following:
 
-## `reference_[u2, u12]_set.introns.iic[.gz]`
+### `reference_[u2, u12]_set.introns.iic[.gz]`
 
 Intron sequences (**including any flanking exon sequence required for scoring**) to establish a score threshold. These should contain representative introns of both types for whatever species is being analyzed to produce the best results (although the default set should work well in many cases).
 
@@ -11,7 +11,7 @@ The default reference sets include introns found to be conserved across one or m
 
 In addition, conserved human U12-type introns found in the [U12DB](http://genome.crg.es/datasets/u12/) ([Alioto 2007](https://www.ncbi.nlm.nih.gov/pubmed/17082203)) and [SpliceRack](http://katahdin.mssm.edu/splice/splice_matrix.cgi?database=spliceNew) ([Sheth et al. 2006](https://www.ncbi.nlm.nih.gov/pubmed/16914448)), and those with evidence of retention due to U12 spliceosome knockdown ([Madan et al. 2015](https://www.ncbi.nlm.nih.gov/pubmed/25586593), [Niemelä et al. 2014](https://www.ncbi.nlm.nih.gov/pubmed/24848017)) are also included. The identifiers for each intron follow either the naming convention used by intronIC, or begin with the U12DB identifier, and each line ends with a tag indicating the source(s) of their supporting evidence. Multiple independent sources of evidence were required for introns to be included in the U12-type training set. See the files themselves for additional details.
 
-### Reference sequence formatting
+#### Reference sequence formatting
 
 The required tab-separated columns in the reference sequence files are:
 
@@ -32,7 +32,7 @@ ATACTTTATATAAGAGAGTTTGATAGAAGAAATAAGACACCTACTATTTGATCA        10.1093/nar/gku391
 U12DB,human-mouse-chicken-hagfish   6
 ```
 
-## `scoring_matrices.fasta.iic`
+### `scoring_matrices.fasta.iic`
 
 A set of position-weight matrices (PWMs) representing different intron motifs for the scoring regions (five prime and branch point), e.g.:
 
@@ -50,7 +50,7 @@ The `start=` tag signifies the start location  of the PWM (relative to the first
 
 The default scoring PWMs are a combination of introns  supported by multiple publications, as well as introns with clear conservation as U12-type based on internal analyses. Details of the filtering critera is documented within the default matrices file.
 
-## `u2.conserved_empirical_bp_matrix.iic`
+### `u2.conserved_empirical_bp_matrix.iic`
 
 A matrix derived from branch point sequences in conserved U2 introns (based on data from [Pineda and Bradley 2018](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5959240)). Used in cases where the number of experimental introns is too low to construct a robust U2 branch point matrix.
 
