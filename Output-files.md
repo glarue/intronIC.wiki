@@ -2,25 +2,25 @@
 
 `intronIC` will automatically generate a set of output files. A brief description of the contents of each file follows (numbered lists represent the columns within each file).
 
-## `annotation.iic`
+#### `annotation.iic`
 
 If putatively misannotated introns are found, `intronIC` will correct their coordinates by adjusting the features that define them in this file. These entries will contain a 'shift' tag that indicates the change made to either their start or stop coordinate (or both).
 
-## `demoted.iic`
+#### `demoted.iic`
 
 Scoring information for putative U12s whose scores fell below the threshold after their boundaries were switched to GT-AG (as a check to avoid scoring non-canonical introns as U12-type by way of superficial similarities to U12-type motifs):
 
 1. label
 2. initial score (with five and bp scores in parentheses), followed by reduced score after boundary switching
 
-## `dupe_map.iic`
+#### `dupe_map.iic`
 
 A mapping table of unique, scored intron labels and their corresponding duplicate intron labels:
 
 1. scored intron label
 2. duplicate intron label
 
-## `introns.iic`
+#### `introns.iic`
 
 All of the annotated intron sequences, including any introns not meeting scoring criteria (e.g. too short, including non-ATCG characters in scoring regions, etc.; including duplicate introns if `-d`):
 
@@ -30,7 +30,7 @@ All of the annotated intron sequences, including any introns not meeting scoring
 4. intron sequence
 5. downstream (3′ exon) sequence (200 nt by default)
 
-## `bed.iic`
+#### `bed.iic`
 
 A BED format file of intron coorindates with U12 probabilty scores and labels:
 
@@ -41,15 +41,15 @@ A BED format file of intron coorindates with U12 probabilty scores and labels:
 5. U12-type probability score (0-100)
 6. strand
 
-## `log.iic`
+#### `log.iic`
 
 A log of all of the information generated during operation, including total number of introns processed, excluded, etc., and total number of U12-type introns identified.
 
-## `pwms.iic`
+#### `pwms.iic`
 
 A FASTA file of the PWMs used, including those built from the experimental dataset.
 
-## `meta.iic`
+#### `meta.iic`
 
 A hodgepodge of other data about each intron (ordered by increasing U12 score):
 
@@ -67,7 +67,7 @@ A hodgepodge of other data about each intron (ordered by increasing U12 score):
 12. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
 13. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities lower than the specified threshold)
 
-## `score_info.iic`
+#### `score_info.iic`
 
 Various scoring information (in order of increasing score).
 
