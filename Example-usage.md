@@ -1,6 +1,10 @@
 # Example usage
 
-A sample genome and annotation file can be found in `test_data`. To run `intronIC` on the sample data as organized in the repository simply do the following from within the `test_data` directory (note: if `intronIC` is not in your system path, you will need to replace `intronIC` with `../intronIC.py` in the following example commands):
+* If you have installed via `pip`, first download the chromosome 19 [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz) and [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz) sample files into a directory of your choice.
+
+* If you have cloned the repo, first change to the `/intronIC/intronIC/test_data` subdirectory, which contains Ensembl annotations and sequence for chromosome 19 of the human genome. Replace `intronIC` with `../intronIC.py` in the following examples.
+
+To collect and classify all (non-redundant) annotated introns, do the following:
 
 `$ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens`
 
