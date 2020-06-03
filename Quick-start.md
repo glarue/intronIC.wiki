@@ -1,13 +1,23 @@
 # Quick start/testing
 
-First, clone the repo to your local machine:
+`intronIC` is a program that can be used to classify intron sequences as minor (U12-type) or major (U2-type), using a genome and annotation or the sequences themselves.
+
+If you have (or can get `pip`) the easiest way to install `intronIC` is
+
+```console
+$ python -m pip install intronIC
+```
+
+If successful, `intronIC` should now be callable from the command-line.
+
+Otherwise, you can simply clone this repository to your local machine using `git`
 
 ```console
 $ git clone https://github.com/glarue/intronIC.git
-$ cd intronIC
+$ cd intronIC/intronIC
 ```
 
-You may also wish to add `intronIC` to your system path (how you do this is platform-dependent).
+If you clone the repo, you may also wish to add `intronIC/intronIC` to your system PATH (how best to do this depends on your platform).
 
 ## Dependencies
 
@@ -17,15 +27,15 @@ You may also wish to add `intronIC` to your system path (how you do this is plat
 * [biogl](https://github.com/glarue/biogl)
 * [matplotlib](https://matplotlib.org/) (optional, required for plotting)
 
-To install all dependencies using `pip`, do
+To install dependencies separately using `pip`, do
 
 `python3 -m pip install numpy scipy matplotlib scikit-learn biogl`
 
-`intronIC` was built and tested on Linux, but should run on Windows or Mac OSes without much trouble (I say that now...).
+`intronIC` was built and tested on Linux, but should run on Windows or Mac OSes without too much trouble (I say that now...).
 
 ## Useful arguments
 
-The required arguments for any classification run include a name (`-n`), along with:
+The required arguments for any classification run include a name (`-n`; see [note](#A-note-on-the--n-name-argument) below), along with:
 
 1. Genome (`-g`) and annotation/BED (`-a`, `-b`) files or,
 2. Intron sequences file (`-q`) (see [Training data and PWMS](Training-data-and-PWMs) for formatting information, which matches the reference sequence format)

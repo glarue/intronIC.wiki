@@ -1,8 +1,8 @@
 # Example usage
 
-A sample genome and annotation file can be found in `test_data`. To run `intronIC` on the sample data as organized in the repository simply do the following from within the `test_data` directory:
+A sample genome and annotation file can be found in `test_data`. To run `intronIC` on the sample data as organized in the repository simply do the following from within the `test_data` directory (note: if `intronIC` is not in your system path, you will need to replace `intronIC` with `../intronIC.py` in the following example commands):
 
-`$ ../intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens`
+`$ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens`
 
 Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `log.iic` file:
 
@@ -64,7 +64,7 @@ weighted avg       1.00      1.00      1.00      4189
 If only the intron sequences are desired, scoring can be bypassed using the `-s` flag which will significantly reduce the processing time and produce only a subset of the output files:
 
 ```
-$ ../intronIC -g /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz -a /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens -s
+$ intronIC -g /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz -a /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens -s
 ```
 
 ```
