@@ -33,7 +33,7 @@ A mapping table of unique, scored intron labels and their corresponding duplicat
 All of the annotated intron sequences, including any introns not meeting scoring criteria (e.g. too short, including non-ATCG characters in scoring regions, etc.; including duplicate introns if `-d`):
 
 1. label (without score)
-2. score (or '`.`' if run with `-s`)
+2. score (or '`.`' if run with `-s` or otherwise unscored)
 3. upstream (5′ exon) sequence (200 nt by default)
 4. intron sequence
 5. downstream (3′ exon) sequence (200 nt by default)
