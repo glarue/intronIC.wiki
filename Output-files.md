@@ -4,11 +4,11 @@
 
 In many cases, the most important files will be: 
 
-* full intron sequences, with probability score in 2nd column [`introns.iic`](#introns.iic)
+* full intron sequences, with probability score in 2nd column [`introns.iic`](#intronsiic)
 
-* BED file of intron coordinates, with probability score in 5th column [`bed.iic`](#bed.iic)
+* BED file of intron coordinates, with probability score in 5th column [`bed.iic`](#bediic)
 
-* metadata file with info such as parent transcript/gene, oridinal index, phase, position as % of coding sequence, etc [`meta.iic`](#meta.iic)
+* metadata file with info such as parent transcript/gene, oridinal index, phase, position as % of coding sequence, etc [`meta.iic`](#metaiic)
 
 #### `annotation.iic`
 
