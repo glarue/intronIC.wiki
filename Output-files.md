@@ -2,6 +2,14 @@
 
 `intronIC` will automatically generate a set of output files. A brief description of the contents of each file follows (numbered lists represent the columns within each file).
 
+In many cases, the most important files will be: 
+
+* full intron sequences, with probability score in 2nd column [`introns.iic`](#introns.iic)
+
+* BED file of intron coordinates, with probability score in 5th column [`bed.iic`](#bed.iic)
+
+* metadata file with info such as parent transcript/gene, oridinal index, phase, position as % of coding sequence, etc [`meta.iic`](#meta.iic)
+
 #### `annotation.iic`
 
 If putatively misannotated introns are found, `intronIC` will correct their coordinates by adjusting the features that define them in this file. These entries will contain a 'shift' tag that indicates the change made to either their start or stop coordinate (or both).
