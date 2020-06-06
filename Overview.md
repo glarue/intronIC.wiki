@@ -13,11 +13,9 @@ For example, here is the score scatter plot for introns in human:
 
 Here is the same plot for a species with massive (but incomplete) minor intron loss, _D. melanogaster_:
 
-[[https://github.com/glarue/intronIC/blob/master/images/drosophila_melanogaster.cds.example.plot.scatter.iic.png]]
-
-And finally, the plot for a species with no minor introns, _C. elegans_:
-
-[[https://github.com/glarue/intronIC/blob/master/images/caenorhabditis_elegans.example.plot.scatter.iic.png]]
+_D. melanogaster_             |  _C. elegans_
+:-------------------------:|:-------------------------:
+![](https://github.com/glarue/intronIC/blob/master/images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](https://github.com/glarue/intronIC/blob/master/images/caenorhabditis_elegans.example.plot.scatter.iic.png)
 
 Importantly, by default `intronIC` _only processes introns with unique coordinates from the longest annotated isoform for each gene_ (though this behavior is adjustable). Therefore, the same intron from multiple isoforms will only be included once, and named based upon the longest isoform. See [Training data and PWMs](Training-data-and-PWMs) and [Data filtering notes](Data-filtering-notes) for additional caveats.
 
