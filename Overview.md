@@ -9,7 +9,7 @@ By default, introns with probability scores >90% are classified as U12-type (whi
 
 For example, here is the score scatter plot for introns in human, with introns classified as U12-type at a probability above 90% in green:
 
-<img align="center" src="https://github.com/glarue/intronIC/blob/master/images/homo_sapiens.cds.example.plot.scatter.iic.png" width="600" />
+<img align="center" src="https://github.com/glarue/intronIC/blob/master/images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
 
 And here are the same kinds of plots for species with significant (_D. melanogaster_) and complete (_C. elegans_) minor intron loss:
 
