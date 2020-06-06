@@ -7,17 +7,15 @@
 
 By default, introns with probability scores >90% are classified as U12-type (which means a relative score >0). This score threshold is likely to be conservative for most species, which hopefully means relatively few false-positives but possibly some number of false-negatives. One useful sanity check can be to examine the `plot.scatter.iic.png` and `plot.hex.iic.png` figures by eye to see whether there is clear separation between putative intron types.
 
-For example, here is the score scatter plot for introns in human:
+For example, here is the score scatter plot for introns in human, with introns classified as U12-type at a probability above 90% in green:
 
 [[https://github.com/glarue/intronIC/blob/master/images/homo_sapiens.cds.example.plot.scatter.iic.png]]
 
-Here is the same plot for a species with massive (but incomplete) minor intron loss, _D. melanogaster_:
+And here are the same kinds of plots for species with significant (_D. melanogaster_) and complete (_C. elegans_) minor intron loss:
 
-[[https://github.com/glarue/intronIC/blob/master/images/drosophila_melanogaster.cds.example.plot.scatter.iic.png]]
-
-And finally, the plot for a species with no minor introns, _C. elegans_:
-
-[[https://github.com/glarue/intronIC/blob/master/images/caenorhabditis_elegans.example.plot.scatter.iic.png]]
+_D. melanogaster_             |  _C. elegans_
+:-------------------------:|:-------------------------:
+![](https://github.com/glarue/intronIC/blob/master/images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](https://github.com/glarue/intronIC/blob/master/images/caenorhabditis_elegans.example.plot.scatter.iic.png)
 
 Importantly, by default `intronIC` _only processes introns with unique coordinates from the longest annotated isoform for each gene_ (though this behavior is adjustable). Therefore, the same intron from multiple isoforms will only be included once, and named based upon the longest isoform. See [Training data and PWMs](Training-data-and-PWMs) and [Data filtering notes](Data-filtering-notes) for additional caveats.
 
