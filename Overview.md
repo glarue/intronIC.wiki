@@ -19,6 +19,8 @@ _D. melanogaster_             |  _C. elegans_
 :-------------------------:|:-------------------------:
 ![](https://github.com/glarue/intronIC/blob/master/images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](https://github.com/glarue/intronIC/blob/master/images/caenorhabditis_elegans.example.plot.scatter.iic.png)
 
+The _C. elegans_ plot highlights the presence of a handful of spuriously U12-like introns (red) which have been previously described in the literature, whose separation from the main cluster of introns is much less clear than in the case of _D. melanogaster_.
+
 Importantly, by default `intronIC` _only processes introns with unique coordinates from the longest annotated isoform for each gene_ (though this behavior is adjustable). Therefore, the same intron from multiple isoforms will only be included once, and named based upon the longest isoform. See [Training data and PWMs](Training-data-and-PWMs) and [Data filtering notes](Data-filtering-notes) for additional caveats.
 
 `intronIC` should be able to process most annotations (even kinda crappy ones) provided they roughly adhere to [GFF3/GTF](https://en.wikipedia.org/wiki/General_feature_format) formatting standards, and produces a set of output files described in detail below. At a high level, it works by aggregating all of the CDS/exon sequences under their parent transcripts and/or genes based on the parent-child relationships given by the last column in the annotation file.
