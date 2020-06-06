@@ -7,11 +7,13 @@
 
 By default, introns with probability scores >90% are classified as U12-type (which means a relative score >0). This score threshold is likely to be conservative for most species, which hopefully means relatively few false-positives but possibly some number of false-negatives. One useful sanity check can be to examine the `plot.scatter.iic.png` and `plot.hex.iic.png` figures by eye to see whether there is clear separation between putative intron types.
 
-For example, here is the score scatter plot for introns in human:
+For example, here is the score scatter plot for introns in human, with introns classified as U12-type at a probability above 90% in green:
 
-[[https://github.com/glarue/intronIC/blob/master/images/homo_sapiens.cds.example.plot.scatter.iic.png]]
+<p align="center">
+  <img src="https://github.com/glarue/intronIC/blob/master/images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
+</p>
 
-Here is the same plot for a species with massive (but incomplete) minor intron loss, _D. melanogaster_:
+And here are the same kinds of plots for species with significant (_D. melanogaster_) and complete (_C. elegans_) minor intron loss:
 
 _D. melanogaster_             |  _C. elegans_
 :-------------------------:|:-------------------------:
