@@ -2,7 +2,7 @@
 
 ## Installation
 
-If you have (or can get) `pip`, running it on this repo is the easiest way to install the most recent version of `intronIC`:
+If you have (or can get) `pip`, running it on this repo is the easiest way to install the most recent version of `intronIC` (if you have multiple versions of Python installed, **be sure to use the appropriate Python 3 version** e.g. `python3` instead of `python` in the following commands):
 
 ```console
 python -m pip install git+https://github.com/glarue/intronIC
