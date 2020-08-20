@@ -2,17 +2,17 @@
 
 `intronIC` will automatically generate a set of output files. A brief description of the contents of each file follows (numbered lists represent the columns within each file).
 
-In many cases, the most important files will be: 
+For many use-cases, the most important files will be:
 
-* full intron sequences, with probability score in 2nd column [`introns.iic`](#intronsiic)
+* [`introns.iic`](#intronsiic) - full intron sequences, with U12-type probability score in 2nd column
 
-* BED file of intron coordinates, with probability score in 5th column [`bed.iic`](#bediic)
+* [`bed.iic`](#bediic) - BED file of intron coordinates, with U12-type probability score in 5th column
 
-* metadata file with info such as parent transcript/gene, oridinal index, phase, position as % of coding sequence, etc [`meta.iic`](#metaiic)
+* [`meta.iic`](#metaiic) - metadata file with intron info such as parent transcript/gene, oridinal index, phase, position as % of coding sequence, etc.
 
 #### `annotation.iic`
 
-If putatively misannotated introns are found, `intronIC` will correct their coordinates by adjusting the features that define them in this file. These entries will contain a 'shift' tag that indicates the change made to either their start or stop coordinate (or both).
+If putatively misannotated introns are found, `intronIC` will correct their coordinates by adjusting the features that define them in this file. These entries will contain a 'shift' tag that indicates the change made to either their start or stop coordinate (or both). This file is only made if misannotated introns are found (otherwise, it would be identical to the original annotation).
 
 #### `demoted.iic`
 
@@ -30,9 +30,9 @@ A mapping table of unique, scored intron labels and their corresponding duplicat
 
 #### `introns.iic`
 
-All of the annotated intron sequences, including any introns not meeting scoring criteria (e.g. too short, including non-ATCG characters in scoring regions, etc.; including duplicate introns if `-d`):
+All of the annotated intron sequences, including any introns not meeting scoring criteria (e.g. too short, including non-ATCG characters in scoring regions, etc.; includes duplicate introns if run with `-d`):
 
-1. label (without score)
+1. label (without score tag)
 2. score (or '`.`' if run with `-s` or otherwise unscored)
 3. upstream (5′ exon) sequence (200 nt by default)
 4. intron sequence
@@ -43,9 +43,9 @@ All of the annotated intron sequences, including any introns not meeting scoring
 A BED format file of intron coorindates with U12 probabilty scores and labels:
 
 1. genomic region (e.g. 'chr1')
-2. start coordinate (0-indexed)
-3. stop coordinate (1-indexed)
-4. label (including rounded score in label)
+2. start coordinate (**0-indexed**)
+3. stop coordinate (**1-indexed**)
+4. label (including rounded score tag)
 5. U12-type probability score (0-100)
 6. strand
 
@@ -55,7 +55,7 @@ A log of all of the information generated during operation, including total numb
 
 #### `pwms.iic`
 
-A FASTA file of the PWMs used, including those built from the experimental dataset.
+A FASTA file of the PWMs used, including those built from the experimental dataset (not including pseudocount values).
 
 #### `meta.iic`
 
@@ -73,7 +73,7 @@ A hodgepodge of other data about each intron (ordered by increasing U12 score):
 10. total introns in transcript
 11. fractional position in transcript as a percentage of the coding length, e.g. 50.0 for an intron that interrupts the coding sequence between codons 15 and 16 out of 30.
 12. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
-13. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities lower than the specified threshold)
+13. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities significantly lower than the specified threshold)
 
 #### `score_info.iic`
 
