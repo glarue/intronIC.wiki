@@ -1,8 +1,8 @@
 # Training data and PWMs
 
-Default data files can be found in the `intronIC_data` directory. They consist of the following:
+Default data files can be found in the `data` directory. They consist of the following:
 
-### `reference_[u2, u12]_set.introns.iic[.gz]`
+### `[u2, u12]_reference.introns.iic[.gz]`
 
 Intron sequences (**including any flanking exon sequence required for scoring**) to establish a score threshold. These should contain representative introns of both types for whatever species is being analyzed to produce the best results (although the default set should work well in many cases).
 
@@ -20,7 +20,7 @@ The required tab-separated columns in the reference sequence files are:
 3. Intron sequence
 4. Downstream flanking sequence (>= the number of downstream bases in the 3' scoring region)
 
-Some additional bookkeeping information is included in the default reference sequences; if supplying your own sequences, only the above columns are necessary.
+*Some additional bookkeeping information is included in the default reference sequences*; if supplying your own sequences, only the above columns are necessary.
 
 ```
 HomSap-ENSG00000174444@ENST00000307961-intron_3(9)      99.715  GGATGTTCTGATGCTGTTTGCTACCATGCATAATAGTCATGGGTTGGTATGTATGATGAAGCAGCTACAACTTTTATCTCTT
