@@ -64,7 +64,7 @@ A hodgepodge of other data about each intron (ordered by increasing U12 score):
 1. label
 2. relative score based upon score threshold (U2 <= 0 < U12)
 3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
-4. motif string (5', BPS, 3')
+4. motif string (5', U12/U2 BPS, 3')
 5. BPS location in context of 3' end
 6. length (bp)
 7. parent transcript
@@ -85,10 +85,11 @@ Various scoring information (in order of increasing score).
 4. 5′ sequence used for scoring
 5. 5′ log-ratio score
 6. 5′ z-score
-7. branch point sequence used for scoring
-8. branch point log-ratio score
-9. branch point z-score
-10. 3' sequence used for scoring
-11. 3' log-ratio score
-12. 3' z-score
-13. distance from hyperplane, e.g. the raw classifier output prior to scikit-learn's implementation of [Platt scaling](https://en.wikipedia.org/wiki/Platt_scaling) to convert distances to probabilities.
+7. U12-type branch point sequence used for scoring
+8. U2-type branch point sequence used for scoring
+9. branch point log-ratio score
+10. branch point z-score
+11. 3' sequence used for scoring
+12. 3' log-ratio score
+13. 3' z-score
+14. distance from hyperplane, e.g. the raw classifier output prior to scikit-learn's implementation of [Platt scaling](https://en.wikipedia.org/wiki/Platt_scaling) to convert distances to probabilities.
