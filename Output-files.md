@@ -40,11 +40,11 @@ All of the annotated intron sequences, including any introns not meeting scoring
 
 #### `bed.iic`
 
-A BED format file of intron coorindates with U12 probabilty scores and labels:
+A BED format file of intron coordinates with U12 probabilty scores and labels:
 
 1. genomic region (e.g. 'chr1')
 2. start coordinate (**0-indexed**)
-3. stop coordinate (**1-indexed**)
+3. end coordinate (**1-indexed**)
 4. label (including rounded score tag)
 5. U12-type probability score (0-100)
 6. strand

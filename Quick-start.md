@@ -83,7 +83,6 @@ HomSap-gene:ENSG00000141837@transcript:ENST00000614285-intron_1(47);[c:-1]      
 
 To retrieve all U12-type introns from this file, one can filter based on the relative score (2nd column; U12-type introns have relative scores >0), e.g.
 
-
 ```bash
 awk '($2!="." && $2>0)' homo_sapiens.meta.iic
 ```
