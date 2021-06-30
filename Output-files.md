@@ -74,6 +74,7 @@ A hodgepodge of other data about each intron (ordered by increasing U12 score):
 11. fractional position in transcript as a percentage of the coding length, e.g. 50.0 for an intron that interrupts the coding sequence between codons 15 and 16 out of 30.
 12. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
 13. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities significantly lower than the specified threshold)
+14. genomic feature used to define the intron (e.g. `cds`, `exon`)
 
 #### `score_info.iic`
 
