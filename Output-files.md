@@ -16,6 +16,8 @@ If putatively misannotated introns are found, `intronIC` will correct their coor
 
 #### `demoted.iic`
 
+_NOTE: this option is disabled by default; see command line arguments for details_
+
 Scoring information for putative U12s whose scores fell below the threshold after their boundaries were switched to GT-AG (as a check to avoid scoring non-canonical introns as U12-type by way of superficial similarities to U12-type motifs):
 
 1. label
@@ -25,12 +27,21 @@ Scoring information for putative U12s whose scores fell below the threshold afte
 
 A mapping table of unique, scored intron labels and their corresponding duplicate intron labels:
 
+```
+HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26)     HomSap-gene-DIAPH2@rna-NM_007309.4-intron_23(26);[o:i];[i]
+```
+
 1. scored intron label
 2. duplicate intron label
 
 #### `introns.iic`
 
 All of the annotated intron sequences, including any introns not meeting scoring criteria (e.g. too short, including non-ATCG characters in scoring regions, etc.; includes duplicate introns if run with `-d`):
+
+
+```
+HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26)      100.0   TTTCAGCTCAAATTCTCAAGAGCAACCTTGCATCAATGGAACAACAAATTGTTCATCTGGAACGTGACATCAAGAAATTCCCCCAAGCAGAAAATCAACACGATAAGTTTGTGGAAAAGATGACC        ATATCCTTTATTTAT[...]TTAACAAAAAGCTAC       AGCTTTACAAAGACTGCCCGAGAACAGTATGAAAAACTCTCCACCATGCACAACAACATGATGAAGCTCTATGAGAATCTTGGAGAATACTTCATTTTTGACTCAAAGACAGTGAGCATAGAAGAGTTCTTTGGTGATCTCAACAACTTCCGAACTTTGTTTTTG
+```
 
 1. label (without score tag)
 2. score (or '`.`' if run with `-s` or otherwise unscored)
@@ -41,6 +52,10 @@ All of the annotated intron sequences, including any introns not meeting scoring
 #### `bed.iic`
 
 A BED format file of intron coordinates with U12 probabilty scores and labels:
+
+```
+NC_000023.11      97247840        97348115        HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26);9.999% 99.99999999997891    +
+```
 
 1. genomic region (e.g. 'chr1')
 2. start coordinate (**0-indexed**)
@@ -61,6 +76,10 @@ A FASTA file of the PWMs used, including those built from the experimental datas
 
 A hodgepodge of other data about each intron (ordered by increasing U12 score):
 
+```
+HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26)        10.0    AT-AC   ACC|ATATCCTTTA...TGTTCCTTAACA/ATGTTCCTTAAC...GCTAC|AGC  TGATTGATTGCCTTTAAAAGGTACTGTTGAGCCA[TGTTCCTTAACA]AAAAGCTAC    100276  rna-NM_006729.5 gene-DIAPH2     23      26      86.025  0       u12     cds
+```
+
 1. label
 2. relative score based upon score threshold (U2 <= 0 < U12)
 3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
@@ -79,6 +98,10 @@ A hodgepodge of other data about each intron (ordered by increasing U12 score):
 #### `score_info.iic`
 
 Various scoring information (in order of increasing score).
+
+```
+HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26)        9.999999999978911       99.99999999997891       14.009663556553722      ACCATATCCTTT    32.68142988959584    5.7780213971590415      TGTTCCTTAACA    ATGTTCCTTAAC    12.230872477795534      3.1791686948829034      AGCTACAGCT      15.970632948856013      8.375420832149185
+```
 
 1. intron label
 2. relative score (maximum precision); U2 <= 0 < U12
