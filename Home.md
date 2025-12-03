@@ -1,12 +1,47 @@
 ![intronIC_logo](https://user-images.githubusercontent.com/6827531/82829967-62872480-9e69-11ea-94e9-fa7306c7df1b.png)
 
-# (intron <ins>I</ins>nterrogator and <ins>C</ins>lassifier)
+# intronIC (intron <ins>I</ins>nterrogator and <ins>C</ins>lassifier)
 
-* [Overview](Overview)
-* [Quick start](Quick-start)
-* [Data filtering notes](Data-filtering-notes)
-* [Output files](Output-files)
-* [Training data and PWMs](Training-data-and-PWMs)
-* [Example usage](Example-usage)
-* [Full usage info](Usage-info)
-* [About](About)
+**Version 2.0** — Refactored with enhanced ML architecture
+
+`intronIC` is a bioinformatics tool for extracting and classifying intron sequences as **U12-type (minor)** or **U2-type (major)** using a support vector machine trained on position-weight matrix scores.
+
+---
+
+## Key Features
+
+- **SVM-based classification** with probability scores (0-100%)
+- **Pretrained models** for immediate cross-species analysis
+- **Streaming mode** for ~85% memory reduction on large genomes
+- **Parallel processing** for improved performance
+- **YAML configuration** for reproducible analysis pipelines
+- **Comprehensive metadata** including phase, position, parent gene/transcript
+
+## Quick Links
+
+🚀 **[Quick Start](Quick-start)** — Installation and first run  
+📊 **[Overview](Overview)** — Algorithm and classification basics  
+📁 **[Output Files](Output-files)** — Understanding results  
+🔧 **[Full Usage Info](Usage-info)** — Complete CLI reference
+
+---
+
+## Documentation
+
+* [Overview](Overview) — Classification approach and basic usage
+* [Quick start](Quick-start) — Installation and testing
+* [Technical Details](Technical-algorithm) — Algorithm and data flow
+* [Data filtering notes](Data-filtering-notes) — Filtering criteria and tags
+* [Output files](Output-files) — File formats and columns
+* [Training data and PWMs](Training-data-and-PWMs) — Reference data and matrices
+* [Example usage](Example-usage) — Common use cases
+* [Full usage info](Usage-info) — Complete argument reference
+* [About](About) — Background and motivation
+
+---
+
+## Citation
+
+If you use `intronIC` in your research, please cite:
+
+> Moyer DC, Larue GE, Hershberger CE, Roy SW, Padgett RA. (2020) Comprehensive database and evolutionary dynamics of U12-type introns. *Nucleic Acids Research* 48(13):7066–7078. [doi:10.1093/nar/gkaa464](https://doi.org/10.1093/nar/gkaa464)

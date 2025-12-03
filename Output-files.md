@@ -121,3 +121,71 @@ HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26)        9.999999999978911       
 12. 3' log-ratio score
 13. 3' z-score
 14. distance from hyperplane, e.g. the raw classifier output prior to scikit-learn's implementation of [Platt scaling](https://en.wikipedia.org/wiki/Platt_scaling) to convert distances to probabilities.
+
+---
+
+## Understanding the scores
+
+### SVM Score (0-100)
+
+The primary classification score representing the probability that an intron is U12-type:
+
+| Score Range | Interpretation |
+|-------------|----------------|
+| >90 | High confidence U12-type (default threshold) |
+| 50-90 | Intermediate confidence |
+| <50 | More likely U2-type |
+| <10 | High confidence U2-type |
+
+### Relative Score
+
+`relative_score = svm_score - threshold`
+
+This makes filtering easier:
+- **Positive values** (>0): Above threshold → classified as U12-type
+- **Negative values** (<0): Below threshold → classified as U2-type
+- **Magnitude**: Distance from the decision boundary
+
+### Raw vs Z-Scores
+
+- **Raw scores** (log-odds ratios): `log₁₀(P(seq|U12) / P(seq|U2))` — Different ranges for each region
+- **Z-scores**: Normalized for comparison — Unit variance, centered around reference distribution
+
+See [Technical Details](Technical-algorithm) for information on the normalization approach.
+
+---
+
+## Common operations
+
+### Finding U12-type introns
+
+```bash
+# From meta.iic (using relative score)
+awk '($2!="." && $2>0)' species.meta.iic
+
+# From bed.iic (using SVM score)
+awk '$5 > 90' species.bed.iic
+
+# Count total U12-type introns
+awk '($2!="." && $2>0)' species.meta.iic | wc -l
+```
+
+### Extracting specific types
+
+```bash
+# AT-AC introns only
+awk '($3 == "AT-AC")' species.meta.iic
+
+# High-confidence U12-type AT-AC introns
+awk '($2 > 5 && $3 == "AT-AC")' species.meta.iic
+
+# U12-type introns in first half of transcript
+awk '($2>0 && $11 < 50)' species.meta.iic
+```
+
+### Converting to FASTA
+
+```bash
+# All U12 intron sequences
+awk '$2 > 90 {print ">"$1"\n"$4}' species.introns.iic > u12.fasta
+```

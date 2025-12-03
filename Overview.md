@@ -10,6 +10,24 @@ intronIC supports multiple input modes:
 - Genome + BED file for coordinate-based extraction
 - Pre-extracted sequences (`.iic` format) for classification-only runs
 
+## Scientific Background
+
+### Minor vs Major Spliceosomes
+
+Eukaryotic pre-mRNA splicing is catalyzed by two distinct spliceosomes:
+
+**Major (U2-type) spliceosome** — Splices ~99.5% of introns
+- Recognizes GT-AG (most common) or GC-AG terminal dinucleotides
+- Uses U1, U2, U4, U5, U6 snRNPs
+- Branch point consensus: loose, A within ~18-40 nt of 3'SS
+
+**Minor (U12-type) spliceosome** — Splices ~0.5% of introns
+- Recognizes both AT-AC (~25%) and GT-AG (~75%) terminal dinucleotides
+- Uses U11, U12, U4atac, U6atac, U5 snRNPs
+- Branch point consensus: highly conserved TCCTTAAC motif, typically 11-13 nt from 3'SS
+
+Despite their rarity, U12-type introns are functionally important and evolutionarily conserved across most eukaryotic lineages. Their loss has been documented in several lineages including *C. elegans*, certain fungi, and some protists ([Alioto 2007](https://doi.org/10.1093/nar/gkl842); [Moyer et al. 2020](https://doi.org/10.1093/nar/gkaa464)).
+
 ### Classification basics
 
 By default, introns with probability scores >90% are classified as U12-type (which means a relative score >0). This score threshold is likely to be conservative for most species, which hopefully means relatively few false-positives but possibly some number of false-negatives.
@@ -29,6 +47,21 @@ _D. melanogaster_             |  _C. elegans_
 ![](https://github.com/glarue/intronIC/blob/main/images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](https://github.com/glarue/intronIC/blob/main/images/caenorhabditis_elegans.example.plot.scatter.iic.png)
 
 The _C. elegans_ plot highlights the presence of a handful of spuriously U12-like introns (red)—previously described in the literature—whose separation from the main cluster of introns is much less clear than in the case of the true positives in _D. melanogaster_.
+
+### Classification method
+
+intronIC uses a three-stage pipeline for intron classification:
+
+1. **PWM Scoring** — Apply position-weight matrices to three key regions to calculate log-odds ratios:
+   - **5' splice site (donor)**: -3 to +9 relative to intron start
+   - **Branch point**: Search window -55 to -5 from 3'SS
+   - **3' splice site (acceptor)**: -6 to +4 relative to intron end
+
+2. **Normalization** — Convert raw scores to z-scores using zero-anchored robust scaling. See [Technical Details](Technical-algorithm) for details.
+
+3. **SVM Classification** — Linear SVM with balanced class weights outputs probability scores (0-100%)
+
+For more details on the algorithm, including normalization, feature augmentation, and the pretrained model architecture, see the [Technical Details](Technical-algorithm) page.
 
 ### Intron scoring applies to unique introns only
 
@@ -58,13 +91,24 @@ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91
 
 ### Advanced features
 
-intronIC includes several advanced capabilities:
+intronIC v2 includes several advanced capabilities:
 
-- **YAML configuration files** for managing complex parameter sets
+- **YAML configuration files** for managing complex parameter sets (see [Example usage](Example-usage#using-configuration-files))
 - **Pretrained models** with adaptive normalization for cross-species classification
-- **Species-specific prior adjustment** for U12-absent or U12-poor lineages
-- **Ensemble training** with cross-validation for robust model building
-- **Parallel processing** for improved performance on large genomes
+- **Species-specific prior adjustment** for U12-absent or U12-poor lineages (`--species-prior`)
+- **Ensemble training** with cross-validation for robust model building (`--n-models`)
+- **Parallel processing** for improved performance (`-p`)
 - **Streaming mode** (`--streaming`) for ~85% memory reduction on large genomes
+
+#### Memory-efficient streaming mode
+
+For large genomes (e.g., vertebrates with >200,000 annotated introns), streaming mode dramatically reduces memory usage:
+
+```bash
+# Human genome: ~2 GB instead of ~12 GB peak memory
+intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens --streaming -p 8
+```
+
+Streaming mode writes intron sequences to temporary storage during extraction, keeping only scoring motifs in memory. Progress is tracked per annotation rather than per contig.
 
 See [Quick start](Quick-start) for further instructions on getting set up and checking your installation on test data.

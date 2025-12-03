@@ -1,32 +1,42 @@
 # Example usage
 
-* If you have installed via `pip`, first download the chromosome 19 [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz) and [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz) sample files into a directory of your choice.
+This page provides practical examples for common intronIC use cases. For full argument documentation, see the [Usage info](Usage-info) page.
 
-* If you have cloned the repo, first change to the `/intronIC/intronIC/test_data` subdirectory, which contains Ensembl annotations and sequence for chromosome 19 of the human genome. Replace `intronIC` with `../intronIC.py` in the following examples.
+## Test data setup
+
+* If you installed via `pip`, download the chromosome 19 test files:
+  - [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz)
+  - [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz)
+
+* If you cloned the repo, the test data is in `intronIC/test_data/`.
 
 ## Basic usage
 
-To collect and classify all (non-redundant) annotated introns using the default pretrained model:
+### Classification with pretrained model (fastest)
+
+Use the default pretrained model for immediate classification:
 
 ```bash
-intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
+intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz \
+         -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz \
+         -n homo_sapiens
 ```
 
-Alternatively, use an explicit model file:
+Or explicitly specify a model:
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species --model species.model.pkl
 ```
 
-## Training a new model
+### Training a new model
 
-To train a model on-the-fly (slower, but optimized for your species):
+To train a model on-the-fly (slower but optimized for your data):
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species --train
 ```
 
-To train only (no genome needed, uses reference data):
+To train a model without running classification (e.g., for later reuse):
 
 ```bash
 intronIC train -n homo_sapiens
@@ -99,13 +109,13 @@ intronIC -g genome.fa -a annotation.gff -n species -s
 
 ## Using configuration files
 
-For complex runs, use a YAML configuration file:
+For complex or reproducible runs, use a YAML configuration file:
 
 ```bash
-# Generate template
+# Generate a template configuration file
 intronIC --generate-config > my_config.yaml
 
-# Edit my_config.yaml to set desired options, then run:
+# Edit my_config.yaml, then run:
 intronIC --config my_config.yaml -g genome.fa -a annotation.gff -n species
 ```
 
@@ -128,22 +138,37 @@ performance:
   processes: 8
 ```
 
-## Advanced normalization options
+## Cross-species classification
 
-For U12-absent species (e.g., C. elegans), use human normalization mode:
+### For U12-containing species
+
+Standard classification uses adaptive normalization by default:
 
 ```bash
-intronIC -g genome.fa -a annotation.gff -n species --normalizer-mode human --species-prior 1e-6
+intronIC -g genome.fa -a annotation.gff -n drosophila_melanogaster
 ```
 
-For reproducible normalization across runs, save and reuse normalizers:
+### For U12-absent species (e.g., C. elegans)
+
+Use human normalization mode and a reduced species prior to minimize false positives:
 
 ```bash
-# First run: fit and save normalizer
-intronIC -g genome.fa -a annotation.gff -n species --normalizer-mode adaptive --save-normalizer
+intronIC -g genome.fa -a annotation.gff -n caenorhabditis_elegans \
+         --normalizer-mode human --species-prior 1e-6
+```
 
-# Subsequent runs: load saved normalizer
-intronIC -g subset.fa -a subset.gff -n species --load-normalizer species.normalizer.pkl
+### Reproducible normalization across runs
+
+For consistent results when analyzing subsets of a genome:
+
+```bash
+# First run: fit and save normalizer on full genome
+intronIC -g genome.fa -a annotation.gff -n species \
+         --normalizer-mode adaptive --save-normalizer
+
+# Subsequent runs: reuse the normalizer
+intronIC -g subset.fa -a subset.gff -n species \
+         --load-normalizer species.normalizer.pkl
 ```
 
 ## Parallel processing
@@ -153,6 +178,8 @@ Speed up analysis with parallel processes:
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species -p 8
 ```
+
+The `-p` flag affects the PWM scoring phase, which is the most computationally intensive.
 
 ## Streaming mode (memory-efficient)
 
@@ -169,4 +196,6 @@ This is especially useful for whole-genome analysis of vertebrates:
 intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens --streaming -p 8
 ```
 
-Many additional options exist for a variety of use cases. Run `intronIC --help` for additional details and/or see the [[Usage info page|Usage-info]].
+---
+
+Many additional options exist for a variety of use cases. Run `intronIC --help` for additional details and/or see the [Full usage info](Usage-info) page.

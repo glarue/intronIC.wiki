@@ -1,6 +1,7 @@
 * [Home](Home)
 * [Overview](Overview)
 * [Quick start](Quick-start)
+* [Technical details](Technical-algorithm)
 * [Data filtering notes](Data-filtering-notes)
 * [Output files](Output-files)
 * [Training data and PWMs](Training-data-and-PWMs)

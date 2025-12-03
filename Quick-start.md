@@ -2,48 +2,66 @@
 
 ## Installation
 
-If you have (or can get) `pip`, running it on this repo is the easiest way to install the most recent version of `intronIC` (if you have multiple versions of Python installed, **be sure to use the appropriate Python 3 version** e.g. `python3` instead of `python` in the following commands):
+### Using pip (recommended)
 
-```console
+Install the latest version directly from GitHub:
+
+```bash
 python -m pip install git+https://github.com/glarue/intronIC
 ```
 
-Alternatively, you can get the last stable version published to PyPI:
+Or install the last stable version from PyPI:
 
-```console
+```bash
 python -m pip install intronIC
 ```
 
-If successful, `intronIC` should now be callable from the command-line.
+To upgrade to the latest version:
 
-To upgrade to the latest version from a previous one, include `--upgrade` in either of the previous `pip` commands, e.g. 
-
-```console
+```bash
 python -m pip install git+https://github.com/glarue/intronIC --upgrade
 ```
 
-Otherwise, you can simply clone this repository to your local machine using `git`:
+### Using pixi (for development)
 
-```console
+[Pixi](https://pixi.sh/) manages all dependencies automatically:
+
+```bash
+# Install pixi
+curl -fsSL https://pixi.sh/install.sh | bash
+
+# Clone and set up
 git clone https://github.com/glarue/intronIC.git
-cd intronIC/intronIC
+cd intronIC
+pixi install
+pixi run intronIC --help
 ```
 
-If you clone the repo, you may also wish to add `intronIC/intronIC` to your system PATH (how best to do this depends on your platform).
+### From source
+
+Clone the repository and install in development mode:
+
+```bash
+git clone https://github.com/glarue/intronIC.git
+cd intronIC
+pip install -e .
+```
 
 ## Dependencies
 
-* [Python >=3.3](https://www.python.org/downloads/)
-* [numpy & scipy](https://www.scipy.org/scipylib/download.html)
-* [scikit-learn >=0.20.1](http://scikit-learn.org/stable/index.html)
-* [biogl](https://github.com/glarue/biogl)
-* [matplotlib](https://matplotlib.org/) (optional, required for plotting)
+`intronIC` requires Python 3.8+ and the following packages:
 
-To install dependencies separately using `pip`, do
+* **[numpy](https://numpy.org/)** `>=1.19.0` — Numerical operations
+* **[scipy](https://scipy.org/)** `>=1.5.0` — Scientific computing
+* **[scikit-learn](https://scikit-learn.org/)** `>=0.22` — SVM classifier
+* **[biogl](https://github.com/glarue/biogl)** `>=3.0` — Bioinformatics utilities
+* **[matplotlib](https://matplotlib.org/)** (optional) — Plotting
+* **[rich](https://rich.readthedocs.io/)** (optional) — Progress bars
+* **[pyyaml](https://pyyaml.org/)** (optional) — Configuration files
 
-`python3 -m pip install numpy scipy matplotlib scikit-learn biogl`
+All required dependencies are installed automatically by pip.
 
-`intronIC` was built and tested on Linux, but should run on Windows or Mac OSes without too much trouble (I say that now...).
+`intronIC` was developed on Linux and has been tested on macOS and Windows.
 
 ## Useful arguments
 
@@ -62,7 +80,7 @@ By default, `intronIC` **includes non-canonical introns**, and considers **only 
 
 * `-i`  include introns from multiple isoforms of the same gene (default: longest isoform only)
 
-* `--flank-len`  set exonic flank length (default: 100 bp)
+* `--streaming`  enable streaming mode for ~85% memory reduction (recommended for large genomes)
 
 * `--config`  path to YAML configuration file for advanced settings
 

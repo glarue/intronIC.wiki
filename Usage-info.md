@@ -1,5 +1,7 @@
 # Usage info
 
+This page contains the complete CLI reference for intronIC. For practical examples, see [Example usage](Example-usage).
+
 To get full usage information for `intronIC`, run `intronIC --help`:
 
 ```
