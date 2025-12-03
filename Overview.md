@@ -57,7 +57,7 @@ intronIC uses a three-stage pipeline for intron classification:
    - **Branch point**: Search window -55 to -5 from 3'SS
    - **3' splice site (acceptor)**: -6 to +4 relative to intron end
 
-2. **Normalization** — Convert raw scores to z-scores using zero-anchored robust scaling. See [Technical Details](Technical-algorithm) for details.
+2. **Normalization** — Convert raw scores to z-scores using robust scaling (median/IQR). See [Technical Details](Technical-algorithm) for details.
 
 3. **SVM Classification** — Linear SVM with balanced class weights outputs probability scores (0-100%)
 

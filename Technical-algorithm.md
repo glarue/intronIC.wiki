@@ -4,52 +4,30 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 
 ## Pipeline Overview
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         INPUT                                        │
-│   Genome (FASTA) + Annotation (GFF3/GTF) + Species Name             │
-└─────────────────────────────────────────────────────────────────────┘
-                                │
-                                ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│ STAGE 1: INTRON EXTRACTION                                          │
-│   • Parse annotation hierarchy (gene → transcript → CDS/exon)       │
-│   • Infer intron coordinates from exon gaps                         │
-│   • Extract intron + flanking exon sequences from genome            │
-│   • Filter duplicates, short introns, isoforms (configurable)       │
-└─────────────────────────────────────────────────────────────────────┘
-                                │
-                                ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│ STAGE 2: PWM SCORING                                                │
-│   • Score 5' splice site, branch point, 3' splice site regions      │
-│   • Calculate log-odds ratios: log(P(seq|U12) / P(seq|U2))         │
-│   • Select best branch point position from search window            │
-└─────────────────────────────────────────────────────────────────────┘
-                                │
-                                ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│ STAGE 3: NORMALIZATION                                              │
-│   • Convert raw log-odds to z-scores                                │
-│   • Zero-anchored robust scaling (preserves semantic zero)          │
-│   • Fit on reference data or adapt to experimental data             │
-└─────────────────────────────────────────────────────────────────────┘
-                                │
-                                ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│ STAGE 4: CLASSIFICATION                                             │
-│   • Feature augmentation (optional composite features)              │
-│   • Linear SVM with balanced class weights                          │
-│   • Probability calibration via Platt scaling                       │
-│   • Output: P(U12-type) from 0-100%                                │
-└─────────────────────────────────────────────────────────────────────┘
-                                │
-                                ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                         OUTPUT                                       │
-│   .meta.iic, .bed.iic, .introns.iic, .score_info.iic, plots        │
-└─────────────────────────────────────────────────────────────────────┘
-```
+**Input:** Genome (FASTA) + Annotation (GFF3/GTF) + Species Name
+
+1. **Stage 1: Intron Extraction**
+   - Parse annotation hierarchy (gene → transcript → CDS/exon)
+   - Infer intron coordinates from exon gaps
+   - Extract intron + flanking exon sequences from genome
+   - Filter duplicates, short introns, isoforms (configurable)
+
+2. **Stage 2: PWM Scoring**
+   - Score 5' splice site, branch point, 3' splice site regions
+   - Calculate log-odds ratios: log(P(seq|U12) / P(seq|U2))
+   - Select best branch point position from search window
+
+3. **Stage 3: Normalization**
+   - Convert raw log-odds to z-scores via robust scaling
+   - Fit on reference data or adapt to experimental data
+
+4. **Stage 4: Classification**
+   - Feature augmentation (optional composite features)
+   - Linear SVM with balanced class weights
+   - Probability calibration via Platt scaling
+   - Output: P(U12-type) from 0-100%
+
+**Output:** `.meta.iic`, `.bed.iic`, `.introns.iic`, `.score_info.iic`, plots
 
 ---
 
@@ -130,17 +108,19 @@ Raw log-odds scores have different ranges and distributions for each region:
 
 Normalization converts these to comparable z-scores for the SVM.
 
-### Zero-Anchored Robust Scaling
+### Robust Scaling
 
-intronIC uses **zero-anchored robust scaling** that preserves the semantic meaning of zero:
+intronIC uses **robust z-score normalization** via sklearn's `RobustScaler`:
 
-$$z = \frac{\text{raw}}{\text{median}(|\text{raw}|)}$$
+$$z = \frac{\text{raw} - \text{median}}{\text{IQR}}$$
+
+Where IQR is the interquartile range (75th percentile - 25th percentile).
 
 **Key properties:**
-- **Zero preserved**: A raw score of 0 (equally plausible under U12 and U2) remains 0
-- **Sign preserved**: Positive scores stay positive, negative stay negative
-- **Robust**: Median is resistant to outliers and rare U12s (~0.5% of data)
-- **Winsorization**: Extreme values clipped at 99.5th percentile before computing median
+- **Robust to outliers**: Median and IQR are resistant to extreme values
+- **Centered**: Distribution centered around 0 for each feature
+- **Comparable scales**: All three regions have similar variance after scaling
+- **Minimal U12 contamination**: Rare U12s (~0.5%) don't significantly affect robust statistics
 
 ### Normalization Modes
 
@@ -208,7 +188,7 @@ The default pretrained model was trained on:
 
 **Training process:**
 1. Score all reference introns with PWMs
-2. Normalize using zero-anchored robust scaling
+2. Normalize using robust scaling (median/IQR)
 3. Optimize SVM hyperparameters via 5-fold cross-validation
 4. Train final model on all reference data
 5. Calibrate probabilities via cross-validation
