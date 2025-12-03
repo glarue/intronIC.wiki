@@ -30,16 +30,20 @@ intronIC -g genome.fa -a annotation.gff -n species --model species.model.pkl
 
 ### Training a new model
 
-To train a model on-the-fly (slower but optimized for your data):
-
-```bash
-intronIC -g genome.fa -a annotation.gff -n species --train
-```
-
-To train a model without running classification (e.g., for later reuse):
+To train a model on reference sequences:
 
 ```bash
 intronIC train -n homo_sapiens
+```
+
+This creates a `.model.pkl` file that can be used for classification.
+
+### Extracting intron sequences only
+
+To extract introns without classification:
+
+```bash
+intronIC extract -g genome.fa -a annotation.gff -n species
 ```
 
 Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `log.iic` file:

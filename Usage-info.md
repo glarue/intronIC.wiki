@@ -8,35 +8,30 @@ To get full usage information for `intronIC`, run `intronIC --help`:
 usage: intronIC [-h] [--version] [--quiet] [--debug] [--config CONFIG_PATH]
                 [--generate-config] [-n SPECIES_NAME] [-o OUTPUT_DIR]
                 [-g GENOME] [-a ANNOTATION] [-b BED] [-q SEQUENCE_FILE]
-                [--model MODEL | --train]
+                [--model MODEL] [--pretrained-model PRETRAINED_MODEL]
                 [--normalizer-mode {human,adaptive,auto}]
                 [--species-prior PRIOR] [--load-normalizer PATH]
-                [--save-normalizer] [--pretrained-model PRETRAINED_MODEL]
+                [--save-normalizer]
                 [-f {cds,exon,both}] [--min-intron-len MIN_INTRON_LEN] [-i]
                 [-v] [-d] [--flank-len FLANK_LEN] [--no-nc-ss-adjustment] [-s]
                 [-t THRESHOLD] [--no-nc] [--pseudocount PSEUDOCOUNT]
                 [--no-ignore-nc-dnts] [--five-score-coords START END]
                 [--bp-region-coords START END]
                 [--three-score-coords START END]
-                [--reference-u12s REFERENCE_U12S]
-                [--reference-u2s REFERENCE_U2S] [--pwms PWMS] [-C C]
-                [--n-models N_MODELS] [--max-iter MAX_ITER]
-                [--eval-mode {nested_cv,split,none}] [--n-cv-folds N_CV_FOLDS]
-                [--test-fraction TEST_FRACTION]
-                [--n-optimization-rounds N_OPTIMIZATION_ROUNDS]
-                [--use-fold-averaged-params] [-p PROCESSES]
-                [--cv-processes CV_PROCESSES] [--clean-names]
-                [--no-clean-names] [-u] [--no-abbreviate]
-                [--abbreviate-filenames] [--seed SEED]
-                {train,classify} ...
+                [-p PROCESSES] [--cv-processes CV_PROCESSES] [--streaming]
+                [--clean-names] [--no-clean-names] [-u] [--no-abbreviate]
+                [--abbreviate-filenames] [--no-headers] [--seed SEED]
+                {train,classify,extract} ...
 
 intronIC: Intron classification and extraction tool
 
 positional arguments:
-  {train,classify}      Command to run (default: classify if not specified)
+  {train,classify,extract}
+                        Command to run (default: classify if not specified)
     train               Train a classifier on reference data only (no
                         genome/annotation needed)
     classify            Extract and classify introns from genome/annotation
+    extract             Extract intron sequences without classification
 
 options:
   -h, --help            show this help message and exit
@@ -91,10 +86,8 @@ input selection:
   -q SEQUENCE_FILE, --sequence-file SEQUENCE_FILE, --sequence_file SEQUENCE_FILE
                         Path to pre-extracted intron sequences (.iic format)
 
-model source (choose one):
+model options:
   --model MODEL         Path to pretrained model (.model.pkl)
-  --train               Train model on-the-fly (slower, includes full training
-                        and evaluation)
   --pretrained-model PRETRAINED_MODEL, --pretrained_model PRETRAINED_MODEL
                         (Deprecated: use --model) Path to pretrained model
 
@@ -132,39 +125,16 @@ scoring parameters:
   --three-score-coords START END, --three_score_coords START END
                         3' splice site region (default: -6 4)
 
-training parameters (only with --train):
-  --reference-u12s REFERENCE_U12S, --reference_u12s REFERENCE_U12S
-                        Custom U12 reference sequences
-  --reference-u2s REFERENCE_U2S, --reference_u2s REFERENCE_U2S
-                        Custom U2 reference sequences
-  --pwms PWMS           Custom PWM matrix file
-  -C C                  Fixed SVM C parameter (skips optimization)
-  --n-models N_MODELS, --n_models N_MODELS
-                        Number of ensemble models (default: 1)
-  --max-iter MAX_ITER, --max_iter MAX_ITER
-                        Maximum SVM iterations (default: 50000)
-  --eval-mode {nested_cv,split,none}, --eval_mode {nested_cv,split,none}
-                        Evaluation mode (default: nested_cv)
-  --n-cv-folds N_CV_FOLDS, --n_cv_folds N_CV_FOLDS
-                        Cross-validation folds (default: 5)
-  --test-fraction TEST_FRACTION, --test_fraction TEST_FRACTION
-                        Test fraction for split mode (default: 0.2)
-  --n-optimization-rounds N_OPTIMIZATION_ROUNDS, --n_optimization_rounds N_OPTIMIZATION_ROUNDS
-                        Optimization rounds (default: 5)
-  --use-fold-averaged-params
-                        Use fold-averaged hyperparameters from nested CV
-                        instead of re-optimizing on full dataset (better
-                        cross-species generalization)
-
 performance options:
   -p PROCESSES, --processes PROCESSES
                         Parallel processes for scoring (default: 1)
   --cv-processes CV_PROCESSES, --cv_processes CV_PROCESSES
-                        Processes for cross-validation (default: same as -p)
+                        Processes for cross-validation (training only, default: same as -p)
   --streaming           Streaming mode: write sequences to temp storage during
                         extraction, keep only scoring motifs in memory. ~85%
                         memory savings for large genomes (e.g., 11 GB → 2 GB
-                        for human). Slightly slower due to I/O.
+                        for human). Slightly slower due to I/O. Works with -p for
+                        parallel processing.
 
 output options:
   --clean-names, --clean_names
@@ -192,8 +162,11 @@ Examples:
   # Classify introns with pretrained model
   intronIC classify -g genome.fa -a annotation.gff -n species --model species.model.pkl
 
-  # Classify and train on-the-fly
-  intronIC classify -g genome.fa -a annotation.gff -n species --train
+  # Extract intron sequences without classification
+  intronIC extract -g genome.fa -a annotation.gff -n species
+
+  # Memory-efficient classification with parallel processing
+  intronIC classify -g genome.fa -a annotation.gff -n species --streaming -p 8
 
   # Backward compatible (no subcommand = classify)
   intronIC -g genome.fa -a annotation.gff -n species --model species.model.pkl

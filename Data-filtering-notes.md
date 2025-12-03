@@ -38,14 +38,23 @@ The total number of corrected introns is summarized in `log.iic`. Furthermore, t
 
 The `log.iic` file provides a summary of all filtering applied:
 
-```
-[#] [38681] introns with duplicate coordinates excluded
-[#] [8178] introns omitted from scoring based on the following criteria:
-[#] * short (<30 nt): 66
-[#] * ambiguous nucleotides in scoring regions: 0
-[#] * non-canonical boundaries: 0
-[#] * overlapping coordinates: 0
-[#] * not in longest isoform: 8112
+```rich
+                 Intron Filtering Summary
+╭──────────────────────────────┬────────────┬────────────╮
+│ Category                     │   Included │   Excluded │
+├──────────────────────────────┼────────────┼────────────┤
+│   Duplicates                 │          0 │     86,713 │
+│   Too short                  │          0 │        228 │
+│   Ambiguous bases            │          0 │          0 │
+│   Non-canonical              │        443 │          0 │
+│   Overlapping                │          0 │          0 │
+│   Non-longest isoform        │          0 │      6,345 │
+├──────────────────────────────┼────────────┼────────────┤
+│ Total excluded               │            │     93,286 │
+│ Retained for scoring         │            │    109,830 │
+╰──────────────────────────────┴────────────┴────────────╯
+
+[23:35:59] ✓ Processed 203,116 introns from annotation
 ```
 
 This allows you to quickly assess data quality and understand why certain introns were not scored.
