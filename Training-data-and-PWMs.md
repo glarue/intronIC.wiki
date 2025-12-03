@@ -34,7 +34,44 @@ U12DB,human-mouse-chicken-hagfish   6
 
 ### `scoring_matrices.fasta.iic`
 
-A set of position-weight matrices (PWMs) representing different intron motifs for the scoring regions (five prime and branch point), e.g.:
+> **Note:** This file has been superseded by `intronIC_scoring_PWMs.json` and moved to `data/archive/`. The JSON format is now the default.
+
+### `intronIC_scoring_PWMs.json` (Current Default)
+
+A unified JSON file containing all position-weight matrices (PWMs) for scoring intron splice site and branch point regions. This format consolidates all matrices including:
+
+- U12-type AT-AC and GT-AG five prime, three prime, and branch point matrices
+- U2-type GT-AG and GC-AG five prime and three prime matrices  
+- U2-type branch point matrix (derived from Mercer et al. 2015)
+
+Example structure:
+```json
+{
+  "format_version": "1.0",
+  "matrix_groups": [
+    {
+      "description": ["U12-type intron scoring matrices"],
+      "matrices": {
+        "u12_atac_five": {
+          "start_index": -20,
+          "sample_size": 114,
+          "bases": ["A", "C", "G", "T"],
+          "matrix": [
+            [0.262295, 0.245901, 0.327868, 0.163934],
+            ...
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+The matrix names encode the intron type ("u12", "u2"), splice type ("atac", "gtag", "gcag"), and region ("five", "bp", "three"). Branch point matrices may include adenosine position variants (e.g., "u12-atac-bp-vA10").
+
+#### Legacy Format (Archived)
+
+The original `scoring_matrices.fasta.iic` format used FASTA-like headers:
 
 ```
 >u12_atac_five  start=-20       (n=61)
@@ -44,14 +81,10 @@ A       C       G       T
 0.2459016393    0.262295082     0.262295082     0.2295081967
 ```
 
-The headers of the FASTA records must contain information about the type ("U2", "U12"), sub-type ("GTAG", "ATAC", etc.) and scoring region ("five", "bp", "three"). Order of these tags is not important.
+This format is still supported for backwards compatibility but is no longer the default.
 
-The `start=` tag signifies the start location  of the PWM (relative to the first, `0`, or last, `-1`, base of the intron). For example, if the 5' scoring matrix begins with 5 nt of exonic sequence, the header should be tagged with `start=-5`. The first line of each entry must consist only of the order of the bases in the matrix (see default file for a clearer idea).
+### `u2.conserved_empirical_bp_pwm.iic` (Archived)
 
-The default scoring PWMs are a combination of introns  supported by multiple publications, as well as introns with clear conservation as U12-type based on internal analyses. Details of the filtering critera is documented within the default matrices file.
+A matrix derived from human U2-type introns conserved across mouse, zebrafish, and horseshoe crab, with branch point sequences extracted from [Mercer et al. 2015](https://pubmed.ncbi.nlm.nih.gov/25561518/). This matrix is now included in the main `intronIC_scoring_PWMs.json` file as `u2-gtag-bp`.
 
-### `u2.conserved_empirical_bp_matrix.iic`
-
-A matrix derived from branch point sequences in conserved U2 introns (based on data from [Pineda and Bradley 2018](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5959240)). Used in cases where the number of experimental introns is too low to construct a robust U2 branch point matrix.
-
-### Note: Any/all of the above files can be replaced as the defaults either permanently by modifying the existing files, or in one-off fashion using the `--pwms` and `--r`[`2`, `12`] command line arguments
+### Note: Any/all of the above files can be replaced as the defaults either permanently by modifying the existing files, or in one-off fashion using the `--pwms` and `--r`[`2`, `12`] command line arguments. The `--pwms` option supports `.json`, `.yaml`, and legacy `.iic` formats.

@@ -4,9 +4,33 @@
 
 * If you have cloned the repo, first change to the `/intronIC/intronIC/test_data` subdirectory, which contains Ensembl annotations and sequence for chromosome 19 of the human genome. Replace `intronIC` with `../intronIC.py` in the following examples.
 
-To collect and classify all (non-redundant) annotated introns, do the following:
+## Basic usage
 
-`$ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens`
+To collect and classify all (non-redundant) annotated introns using the default pretrained model:
+
+```bash
+intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
+```
+
+Alternatively, use an explicit model file:
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species --model species.model.pkl
+```
+
+## Training a new model
+
+To train a model on-the-fly (slower, but optimized for your species):
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species --train
+```
+
+To train only (no genome needed, uses reference data):
+
+```bash
+intronIC train -n homo_sapiens
+```
 
 Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `log.iic` file:
 
@@ -65,20 +89,84 @@ weighted avg       1.00      1.00      1.00      4189
 [#] Run finished in [7.161 minutes]
 ```
 
+## Sequence extraction only
+
 If only the intron sequences are desired, scoring can be bypassed using the `-s` flag which will significantly reduce the processing time and produce only a subset of the output files:
 
-```
-$ intronIC -g /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz -a /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens -s
+```bash
+intronIC -g genome.fa -a annotation.gff -n species -s
 ```
 
+## Using configuration files
+
+For complex runs, use a YAML configuration file:
+
+```bash
+# Generate template
+intronIC --generate-config > my_config.yaml
+
+# Edit my_config.yaml to set desired options, then run:
+intronIC --config my_config.yaml -g genome.fa -a annotation.gff -n species
 ```
-[#] Starting run on [homo_sapiens (HomSap)]
-[#] Run command: [/home/glarue/Documents/Coding/Python/Research/intronIC/intronIC -g /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz -a /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens -s]
-[#] Using [cds,exon] features to define introns
-[#] [58933] introns found in [/home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz]
-[#] [38681] introns with duplicate coordinates excluded
-[#] [20252] intron sequences written to [homo_sapiens.introns.iic]
-[#] Run finished in [27.41 seconds]
+
+Example configuration:
+
+```yaml
+scoring:
+  threshold: 95.0
+  exclude_noncanonical: false
+
+extraction:
+  flank_length: 100
+  feature_type: both
+
+training:
+  n_models: 15
+  eval_mode: nested_cv
+
+performance:
+  processes: 8
+```
+
+## Advanced normalization options
+
+For U12-absent species (e.g., C. elegans), use human normalization mode:
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species --normalizer-mode human --species-prior 1e-6
+```
+
+For reproducible normalization across runs, save and reuse normalizers:
+
+```bash
+# First run: fit and save normalizer
+intronIC -g genome.fa -a annotation.gff -n species --normalizer-mode adaptive --save-normalizer
+
+# Subsequent runs: load saved normalizer
+intronIC -g subset.fa -a subset.gff -n species --load-normalizer species.normalizer.pkl
+```
+
+## Parallel processing
+
+Speed up analysis with parallel processes:
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species -p 8
+```
+
+## Streaming mode (memory-efficient)
+
+For large genomes or memory-constrained systems, use streaming mode to reduce memory usage by ~85%:
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species --streaming
+```
+
+This is especially useful for whole-genome analysis of vertebrates:
+
+```bash
+# Human genome: ~2 GB instead of ~12 GB peak memory
+intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens --streaming -p 8
 ```
 
 Many additional options exist for a variety of use cases. Run `intronIC --help` for additional details and/or see the [[Usage info page|Usage-info]].

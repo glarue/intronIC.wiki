@@ -2,6 +2,8 @@
 
 `intronIC` will automatically generate a set of output files. A brief description of the contents of each file follows (numbered lists represent the columns within each file).
 
+**Note:** The `meta.iic` and `score_info.iic` files include column headers by default. Use `--no-headers` to omit headers if needed for compatibility with legacy pipelines.
+
 For many use-cases, the most important files will be:
 
 * [`introns.iic`](#intronsiic) - full intron sequences, with U12-type probability score in 2nd column
@@ -45,9 +47,9 @@ HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26)      100.0   TTTCAGCTCAAATTCTCA
 
 1. label (without score tag)
 2. score (or '`.`' if run with `-s` or otherwise unscored)
-3. upstream (5′ exon) sequence (200 nt by default)
+3. upstream (5′ exon) sequence (100 nt by default, configurable via `--flank-len`)
 4. intron sequence
-5. downstream (3′ exon) sequence (200 nt by default)
+5. downstream (3′ exon) sequence (100 nt by default, configurable via `--flank-len`)
 
 #### `bed.iic`
 
@@ -63,6 +65,8 @@ NC_000023.11      97247840        97348115        HomSap-gene-DIAPH2@rna-NM_0067
 4. label (including rounded score tag)
 5. U12-type probability score (0-100)
 6. strand
+
+**Note:** The BED file is not created when using sequence-only input (`-q` flag), as BED format requires real genomic coordinates.
 
 #### `log.iic`
 

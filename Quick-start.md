@@ -58,9 +58,50 @@ By default, `intronIC` **includes non-canonical introns**, and considers **only 
 
 * `-f cds`  use only `CDS` features to identify introns (by default, uses both `CDS` and `exon` features)
 
-* `--no_nc` exclude introns with non-canonical (non-`GT-AG`/`GC-AG`/`AT-AC`) boundaries
+* `--no-nc` exclude introns with non-canonical (non-`GT-AG`/`GC-AG`/`AT-AC`) boundaries
 
 * `-i`  include introns from multiple isoforms of the same gene (default: longest isoform only)
+
+* `--flank-len`  set exonic flank length (default: 100 bp)
+
+* `--config`  path to YAML configuration file for advanced settings
+
+## Configuration files
+
+intronIC supports YAML configuration files for managing complex runs. Configuration files are searched in this order:
+
+1. Path specified by `--config`
+2. `.intronIC.yaml` in current directory
+3. `~/.config/intronIC/config.yaml`
+4. `~/.intronIC.yaml` in home directory
+5. Built-in defaults
+
+CLI arguments always override config file values. To generate a template configuration file:
+
+```bash
+intronIC --generate-config > my_config.yaml
+```
+
+Example configuration:
+
+```yaml
+scoring:
+  threshold: 95.0
+  exclude_noncanonical: false
+
+extraction:
+  flank_length: 100
+  feature_type: both
+
+performance:
+  processes: 8
+```
+
+Use with:
+
+```bash
+intronIC --config my_config.yaml -g genome.fa -a annotation.gff -n species
+```
 
 ## Running on test dataset
 
@@ -107,6 +148,33 @@ If you are running multiple versions of the same species and would like to keep 
 
 ## Resource usage
 
-For genomes with a large number of annotated introns, memory usage can be on the order of gigabytes. This should rarely be a problem even for most modern personal computers, however. For reference, the Ensembl 95 release of the human genome requires ~5 GB of memory.
+### Memory
 
-For many non-model genomes, `intronIC` should run fairly quickly (e.g. tens of minutes). For human and other very well annotated genomes, runtime may be longer (the human Ensembl 95 release takes ~20-35 minutes in testing); run time scales relatively linearly with the total number of annotated introns, and can be improved by using parallel processes via `-p`.
+Memory usage scales with genome annotation density. Typical requirements:
+
+- **Human genome** (GRCh38): ~12 GB peak memory (standard mode)
+- **Human genome with `--streaming`**: ~2-3 GB peak memory (~85% reduction)
+- **Non-model genomes**: 2-5 GB depending on annotation density
+- **Small genomes** (<50k introns): <1 GB
+
+Memory usage is primarily driven by the number of annotated introns rather than genome size. For large genomes, use `--streaming` mode to dramatically reduce memory requirements.
+
+### Streaming mode
+
+For memory-constrained systems or very large genomes, use streaming mode:
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species --streaming
+```
+
+Streaming mode writes intron sequences to temporary storage during extraction, keeping only the scoring motifs in memory. This reduces peak memory usage by ~85% (e.g., 11 GB → 2 GB for human genome) at the cost of slightly slower I/O.
+
+### Runtime
+
+Runtime scales approximately linearly with the number of annotated introns:
+
+- **Human genome**: ~30 minutes (single process, ~250k introns)
+- **Non-model genomes**: typically 5-20 minutes
+- **Small test datasets**: <1 minute
+
+Using parallel processes (`-p`) can significantly reduce runtime for the scoring phase, though extraction is primarily I/O-bound.

@@ -1,9 +1,14 @@
 # Overview
 
-`intronIC` has two primary uses, both of which require a genome and corresponding annotation file (or BED file of intron coordinates):
+`intronIC` is a modular tool for intron extraction and U12/U2 classification. It has two primary uses:
 
-1. Score all annotated introns against expectations for U12 introns, and classify introns as either U2- or U12-type using a support-vector machine (SVM)-based approach.
-2. Retrieve all annotated intron sequences and associated metadata (using the `-s` flag).
+1. **Classification mode**: Score all annotated introns against expectations for U12 introns, and classify introns as either U2- or U12-type using a support-vector machine (SVM)-based approach.
+2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using the `-s` flag).
+
+intronIC supports multiple input modes:
+- Genome + annotation (GFF3/GTF) for comprehensive analysis
+- Genome + BED file for coordinate-based extraction
+- Pre-extracted sequences (`.iic` format) for classification-only runs
 
 ### Classification basics
 
@@ -39,12 +44,27 @@ Then, assuming the classification mode is being used, it will score the introns 
 
 ### Basic usage
 
-A typical default scoring run, which will use both `CDS` and `exon` features to define introns, and will include introns with non-canonical splice boundaries, might go like this:
+A typical default scoring run uses both `CDS` and `exon` features to define introns, includes introns with non-canonical splice boundaries, and uses the built-in pretrained model:
 
-`intronIC -g {genome} -a {annotation} -n {binomial_name}`
+```bash
+intronIC -g {genome} -a {annotation} -n {binomial_name}
+```
 
-To concretize with real file names, for the sample data this would be:
+For the sample data:
 
-`intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens`
+```bash
+intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
+```
+
+### Advanced features
+
+intronIC includes several advanced capabilities:
+
+- **YAML configuration files** for managing complex parameter sets
+- **Pretrained models** with adaptive normalization for cross-species classification
+- **Species-specific prior adjustment** for U12-absent or U12-poor lineages
+- **Ensemble training** with cross-validation for robust model building
+- **Parallel processing** for improved performance on large genomes
+- **Streaming mode** (`--streaming`) for ~85% memory reduction on large genomes
 
 See [Quick start](Quick-start) for further instructions on getting set up and checking your installation on test data.
