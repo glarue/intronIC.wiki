@@ -37,14 +37,14 @@ One useful sanity check can be to examine the `plot.scatter.iic.png` and `plot.h
 For example, here is the score scatter plot for introns in human (each point is an intron, and the x and y axes are the z-scores for the 5'SS and BPS motifs, respectively), with introns classified as U12-type at a probability >90% in green:
 
 <p align="center">
-  <img src="https://github.com/glarue/intronIC/blob/main/images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
+  <img src="images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
 </p>
 
 Here are the same kinds of plots for species with significant (_D. melanogaster_) and complete (_C. elegans_) minor intron loss:
 
 _D. melanogaster_             |  _C. elegans_
 :-------------------------:|:-------------------------:
-![](https://github.com/glarue/intronIC/blob/main/images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](https://github.com/glarue/intronIC/blob/main/images/caenorhabditis_elegans.example.plot.scatter.iic.png)
+![](images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](images/caenorhabditis_elegans.example.plot.scatter.iic.png)
 
 The _C. elegans_ plot highlights the presence of a handful of spuriously U12-like introns (red)—previously described in the literature—whose separation from the main cluster of introns is much less clear than in the case of the true positives in _D. melanogaster_.
 
