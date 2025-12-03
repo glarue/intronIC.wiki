@@ -63,6 +63,7 @@ If you use `intronIC` in your research, please cite:
 
 ### Related Resources
 
-- **[MIDB](https://midb.pnb.uconn.edu/)** — Minor Intron Database (uses intronIC)
-- **[U12DB](http://genome.crg.es/datasets/u12/)** — Original U12 database ([Alioto 2007](https://doi.org/10.1093/nar/gkl842))
-- **[SpliceRack](http://katahdin.mssm.edu/splice/splice_matrix.cgi?database=spliceNew)** — Splice site database ([Sheth et al. 2006](https://doi.org/10.1093/nar/gkj456))
+- **[Where the Minor Things Are](https://www.introns.info/WtMTA)** — More recent intron database based on `intronIC` (published in [Larue & Roy 2023](https://doi.org/10.1093/nar/gkad797))
+- **[MIDB](https://midb.pnb.uconn.edu/)** — Minor Intron Database (published in original `intronIC` [paper](https://doi.org/10.1093/nar/gkaa464))
+- **[U12DB](https://genome.crg.es/cgi-bin/u12db/u12db.cgi)** — One of the first U12-type intron databases ([Alioto 2007](https://doi.org/10.1093/nar/gkl842))
+- **SpliceRack** — Another early splice site/minor intron database ([Sheth et al. 2006](https://doi.org/10.1093/nar/gkj456)); appears to be no longer available.
