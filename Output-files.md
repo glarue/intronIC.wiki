@@ -109,7 +109,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5-intron_23(26)        9.999999999978911       
 
 1. intron label
 2. relative score (maximum precision); U2 <= 0 < U12
-3. SVM-assigned U12 probability score (0-100) (averaged across `N` SVM classifiers if `--subsample_n N`)
+3. SVM-assigned U12 probability score (0-100) (averaged across `N` SVM classifiers if `--n-models N`)
 4. 5′ sequence used for scoring
 5. 5′ log-ratio score
 6. 5′ z-score
