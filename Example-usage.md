@@ -177,28 +177,42 @@ intronIC -g subset.fa -a subset.gff -n species \
 
 ## Parallel processing
 
-Speed up analysis with parallel processes:
+Speed up analysis with parallel processes (streaming mode is default and scales efficiently):
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species -p 8
 ```
 
-The `-p` flag affects the PWM scoring phase, which is the most computationally intensive.
+The `-p` flag parallelizes the entire extraction and scoring pipeline. With streaming mode (default), using `-p 5-10` typically provides 2-3× speedup with moderate memory usage.
 
-## Streaming mode (memory-efficient)
+## Memory modes
 
-For large genomes or memory-constrained systems, use streaming mode to reduce memory usage by ~85%:
+### Streaming mode (default)
 
-```bash
-intronIC -g genome.fa -a annotation.gff -n species --streaming
-```
-
-This is especially useful for whole-genome analysis of vertebrates:
+Streaming mode is now the default and provides the best balance of speed and memory efficiency:
 
 ```bash
-# Human genome: ~2 GB instead of ~12 GB peak memory
-intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens --streaming -p 8
+# Streaming mode is automatic - no flag needed
+intronIC -g genome.fa -a annotation.gff -n species
+
+# Human genome example: ~2-6 GB peak memory (depending on -p)
+intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens -p 8
 ```
+
+**Benefits:**
+- 85% memory savings vs. in-memory mode
+- 2-3× faster with parallel processing
+- Smooth progress bars with real-time updates
+
+### In-memory mode (legacy)
+
+For very small genomes or debugging, you can opt into in-memory mode:
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species --in-memory
+```
+
+This loads the full genome into memory. Only recommended for genomes <100 MB.
 
 ---
 

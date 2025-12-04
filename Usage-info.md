@@ -130,11 +130,12 @@ performance options:
                         Parallel processes for scoring (default: 1)
   --cv-processes CV_PROCESSES, --cv_processes CV_PROCESSES
                         Processes for cross-validation (training only, default: same as -p)
-  --streaming           Streaming mode: write sequences to temp storage during
-                        extraction, keep only scoring motifs in memory. ~85%
-                        memory savings for large genomes (e.g., 11 GB → 2 GB
-                        for human). Slightly slower due to I/O. Works with -p for
-                        parallel processing.
+  --in-memory, --no-streaming
+                        Use in-memory mode: load full genome into memory. Higher memory
+                        usage but may be slightly faster for very small genomes.
+  --streaming           Use streaming mode (default): stores sequences in temp storage,
+                        keeps only scoring motifs in memory. ~85% memory savings
+                        (e.g., 11 GB → 2 GB for human), faster with parallel processing.
 
 output options:
   --clean-names, --clean_names
@@ -159,14 +160,17 @@ Examples:
   # Train a model on reference data (no genome needed!)
   intronIC train -n homo_sapiens
 
-  # Classify introns with pretrained model
+  # Classify introns with pretrained model (uses streaming mode by default)
   intronIC classify -g genome.fa -a annotation.gff -n species --model species.model.pkl
 
   # Extract intron sequences without classification
   intronIC extract -g genome.fa -a annotation.gff -n species
 
-  # Memory-efficient classification with parallel processing
-  intronIC classify -g genome.fa -a annotation.gff -n species --streaming -p 8
+  # Parallel processing for faster analysis (streaming mode scales efficiently)
+  intronIC classify -g genome.fa -a annotation.gff -n species -p 8
+
+  # Use in-memory mode for very small genomes
+  intronIC classify -g genome.fa -a annotation.gff -n species --in-memory
 
   # Backward compatible (no subcommand = classify)
   intronIC -g genome.fa -a annotation.gff -n species --model species.model.pkl
