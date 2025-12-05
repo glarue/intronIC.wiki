@@ -44,7 +44,7 @@ Here are the same kinds of plots for species with significant (_D. melanogaster_
 
 _D. melanogaster_             |  _C. elegans_
 :-------------------------:|:-------------------------:
-![](images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](images/caenorhabditis_elegans.example.plot.scatter.iic.png)
+![](images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png)
 
 The _C. elegans_ plot highlights the presence of a handful of spuriously U12-like introns (red)—previously described in the literature—whose separation from the main cluster of introns is much less clear than in the case of the true positives in _D. melanogaster_.
 
