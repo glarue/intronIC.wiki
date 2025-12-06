@@ -98,17 +98,17 @@ intronIC v2 includes several advanced capabilities:
 - **Species-specific prior adjustment** for U12-absent or U12-poor lineages (`--species-prior`)
 - **Ensemble training** with cross-validation for robust model building (`--n-models`)
 - **Parallel processing** for improved performance (`-p`)
-- **Streaming mode** (`--streaming`) for ~85% memory reduction on large genomes
+- **Streaming mode** (enabled by default) for ~85% memory reduction on large genomes
 
-#### Memory-efficient streaming mode
+#### Streaming mode (default)
 
-For large genomes (e.g., vertebrates with >200,000 annotated introns), streaming mode dramatically reduces memory usage:
+Streaming mode is now the default behavior, dramatically reducing memory usage for large genomes (e.g., vertebrates with >200,000 annotated introns):
 
 ```bash
 # Human genome: ~2 GB instead of ~12 GB peak memory
-intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens --streaming -p 8
+intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens -p 8
 ```
 
-Streaming mode writes intron sequences to temporary storage during extraction, keeping only scoring motifs in memory. Progress is tracked per annotation rather than per contig.
+Streaming mode writes intron sequences to temporary storage during extraction, keeping only scoring motifs in memory. Progress is tracked per annotation rather than per contig. To disable streaming mode, use `--no-streaming`.
 
 See [Quick start](Quick-start) for further instructions on getting set up and checking your installation on test data.
