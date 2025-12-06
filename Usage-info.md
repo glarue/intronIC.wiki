@@ -108,8 +108,6 @@ extraction parameters:
                         Disable U12 boundary correction
 
 scoring parameters:
-  -s, --sequences-only, --sequences_only
-                        Extract sequences only, skip classification
   -t THRESHOLD, --threshold THRESHOLD
                         U12 probability threshold 0-100 (default: 90)
   --no-nc, --no_nc      Exclude non-canonical introns from scoring

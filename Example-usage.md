@@ -111,8 +111,6 @@ If only the intron sequences are desired, use the `extract` subcommand which ski
 intronIC extract -g genome.fa -a annotation.gff -n species
 ```
 
-Alternatively, you can use `intronIC classify -s` to achieve the same result.
-
 ## Using configuration files
 
 For complex or reproducible runs, use a YAML configuration file:
