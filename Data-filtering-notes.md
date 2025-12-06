@@ -36,7 +36,7 @@ The total number of corrected introns is summarized in `log.iic`. Furthermore, t
 
 ## Summary in log file
 
-The `log.iic` file provides a summary of all filtering applied:
+The `iic.log` file provides a summary of all filtering applied:
 
 <p align="center">
   <img src="images/intronIC_results_example.png" width="500" />

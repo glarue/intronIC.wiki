@@ -22,7 +22,7 @@ The default reference sets include introns found to be conserved across one or m
 - Introns conserved between human, mouse, chicken, and hagfish
 - Conserved introns from [U12DB](http://genome.crg.es/datasets/u12/) ([Alioto 2007](https://doi.org/10.1093/nar/gkl842))
 - Conserved introns from [SpliceRack](http://katahdin.mssm.edu/splice/splice_matrix.cgi?database=spliceNew) ([Sheth et al. 2006](https://doi.org/10.1093/nar/gkj456))
-- Introns with evidence of retention due to U12 spliceosome knockdown ([Madan et al. 2015](https://doi.org/10.1101/gad.259895.115); [Niemelä et al. 2014](https://doi.org/10.1093/nar/gku293))
+- Introns with evidence of retention due to U12-dependent spliceosome knockdown ([Madan et al. 2015](https://doi.org/10.1101/gad.259895.115); [Niemelä et al. 2014](https://doi.org/10.1093/nar/gku293))
 
 **Inclusion criteria:** Multiple independent sources of evidence were required for introns to be included in the U12-type training set. The identifiers for each intron follow either the naming convention used by intronIC or begin with the U12DB identifier. Each line ends with a tag indicating the source(s) of supporting evidence.
 
