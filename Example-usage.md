@@ -105,11 +105,13 @@ weighted avg       1.00      1.00      1.00      4189
 
 ## Sequence extraction only
 
-If only the intron sequences are desired, scoring can be bypassed using the `-s` flag which will significantly reduce the processing time and produce only a subset of the output files:
+If only the intron sequences are desired, use the `extract` subcommand which skips classification and produces only a subset of the output files:
 
 ```bash
-intronIC -g genome.fa -a annotation.gff -n species -s
+intronIC extract -g genome.fa -a annotation.gff -n species
 ```
+
+Alternatively, you can use `intronIC classify -s` to achieve the same result.
 
 ## Using configuration files
 

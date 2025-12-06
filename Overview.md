@@ -3,7 +3,7 @@
 `intronIC` is a modular tool for intron extraction and U12/U2 classification. It has two primary uses:
 
 1. **Classification mode**: Score all annotated introns against expectations for U12 introns, and classify introns as either U2- or U12-type using a support-vector machine (SVM)-based approach.
-2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using the `-s` flag).
+2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract` or the `-s` flag with `classify`).
 
 intronIC supports multiple input modes:
 - Genome + annotation (GFF3/GTF) for comprehensive analysis

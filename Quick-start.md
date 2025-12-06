@@ -70,7 +70,7 @@ The required arguments for any classification run include a name (`-n`; see [not
 1. Genome (`-g`) and annotation/BED (`-a`, `-b`) files or,
 2. Intron sequences file (`-q`) (see [Training data and PWMS](Training-data-and-PWMs) for formatting information, which matches the reference sequence format)
 
-By default, `intronIC` **includes non-canonical introns**, and considers **only the longest isoform of each gene**. Helpful arguments may include:
+By default, `intronIC` **includes non-canonical introns**, considers **only the longest isoform of each gene**, and uses **streaming mode** for memory efficiency. Helpful arguments may include:
 
 * `-p`  parallel processes, which can significantly reduce runtime
 
@@ -80,7 +80,7 @@ By default, `intronIC` **includes non-canonical introns**, and considers **only 
 
 * `-i`  include introns from multiple isoforms of the same gene (default: longest isoform only)
 
-* `--streaming`  enable streaming mode for ~85% memory reduction (recommended for large genomes)
+* `--no-streaming`  disable streaming mode (uses more memory but avoids temporary storage)
 
 * `--config`  path to YAML configuration file for advanced settings
 
@@ -143,16 +143,18 @@ HomSap-gene:ENSG00000141837@transcript:ENST00000614285-intron_1(47);[c:-1]      
 To retrieve all U12-type introns from this file, one can filter based on the relative score (2nd column; U12-type introns have relative scores >0), e.g.
 
 ```bash
-awk '($2!="." && $2>0)' homo_sapiens.meta.iic
+awk '($2!="NA" && $2>0)' homo_sapiens.meta.iic
 ```
 
 ### Extract all annotated intron sequences
 
-If you just want to retrieve all annotated intron sequences (without classification), add the `-s` flag:
+If you just want to retrieve all annotated intron sequences (without classification), use the `extract` subcommand:
 
 ```
-intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens -s
+intronIC extract -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
 ```
+
+Alternatively, you can use `intronIC classify -s` to skip classification.
 
 See the rest of the Wiki for more extensive details about [[output files|Output-files]], [[usage info|Usage-info]], etc.
 
@@ -177,15 +179,15 @@ Memory usage scales with genome annotation density. Typical requirements:
 
 Memory usage is primarily driven by the number of annotated introns rather than genome size. For large genomes, use `--streaming` mode to dramatically reduce memory requirements.
 
-### Streaming mode
+### Streaming mode (default)
 
-For memory-constrained systems or very large genomes, use streaming mode:
+Streaming mode is now enabled by default. It writes intron sequences to temporary storage during extraction, keeping only the scoring motifs in memory. This reduces peak memory usage by ~85% (e.g., 11 GB → 2 GB for human genome).
+
+To disable streaming mode (uses more memory but avoids temporary storage):
 
 ```bash
-intronIC -g genome.fa -a annotation.gff -n species --streaming
+intronIC -g genome.fa -a annotation.gff -n species --no-streaming
 ```
-
-Streaming mode writes intron sequences to temporary storage during extraction, keeping only the scoring motifs in memory. This reduces peak memory usage by ~85% (e.g., 11 GB → 2 GB for human genome) at the cost of slightly slower I/O.
 
 ### Runtime
 
