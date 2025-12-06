@@ -172,10 +172,9 @@ If you are running multiple versions of the same species and would like to keep 
 
 Memory usage scales with genome annotation density. Typical requirements:
 
+- **Human genome with `--streaming` (default)**: ~2-3 GB peak memory
 - **Human genome** (GRCh38): ~12 GB peak memory (standard mode)
-- **Human genome with `--streaming`**: ~2-3 GB peak memory (~85% reduction)
 - **Non-model genomes**: 2-5 GB depending on annotation density
-- **Small genomes** (<50k introns): <1 GB
 
 Memory usage is primarily driven by the number of annotated introns rather than genome size. For large genomes, use `--streaming` mode to dramatically reduce memory requirements.
 
@@ -193,8 +192,8 @@ intronIC -g genome.fa -a annotation.gff -n species --no-streaming
 
 Runtime scales approximately linearly with the number of annotated introns:
 
-- **Human genome**: ~30 minutes (single process, ~250k introns)
-- **Non-model genomes**: typically 5-20 minutes
+- **Human genome**: ~6 minutes (single process, ~250k introns)
+- **Non-model genomes**: typically `1-5 minutes
 - **Small test datasets**: <1 minute
 
 Using parallel processes (`-p`) can significantly reduce runtime for the scoring phase, though extraction is primarily I/O-bound.

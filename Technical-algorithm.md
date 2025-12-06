@@ -47,6 +47,10 @@ Exon 1          Intron 1        Exon 2          Intron 2        Exon 3
 
 **Priority:** CDS features are preferred over exon features when available, as they enable phase calculation.
 
+**Mixed CDS/Exon Handling:** For transcripts with both CDS and exon features, introns are first generated from CDS features, then exon-only introns (typically in UTR regions) are added if they don't overlap existing CDS-derived introns. All introns are sorted by genomic position and assigned sequential indices, ensuring proper ordering (e.g., 5' UTR introns are numbered before CDS introns in coding direction).
+
+**Touching Exons (Annotation Artifacts):** Some annotations contain adjacent exon features with no gap between them (zero-length "introns"). These are silently skipped and **not** included in the intron count (`family_size`). The intron index sequence remains contiguous (1, 2, 3...) with no gaps for these annotation artifacts.
+
 ### Filtering Criteria
 
 | Filter | Default | Description |
