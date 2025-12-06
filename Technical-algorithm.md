@@ -16,7 +16,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 
 2. **Stage 2: PWM Scoring**
    - Score 5' splice site, branch point, 3' splice site regions
-   - Calculate log-odds ratios: log(P(seq|U12) / P(seq|U2))
+   - Calculate log-odds ratios: $\log\left(\frac{P(\text{seq}|\text{U12})}{P(\text{seq}|\text{U2})}\right)$
    - Select best branch point position from search window
 
 3. **Stage 3: Normalization**
@@ -27,7 +27,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
    - Feature augmentation (optional composite features)
    - Linear SVM with balanced class weights
    - Probability calibration via Platt scaling
-   - Output: P(U12-type) from 0-100%
+   - Output: $P(\text{U12-type})$ from 0–100%
 
 **Output:** `.meta.iic`, `.bed.iic`, `.introns.iic`, `.score_info.iic`, plots
 
@@ -119,13 +119,13 @@ intronIC uses **robust z-score normalization** via sklearn's `RobustScaler`:
 
 $$z = \frac{\text{raw} - \text{median}}{\text{IQR}}$$
 
-Where IQR is the interquartile range (75th percentile - 25th percentile).
+Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 
 **Key properties:**
 - **Robust to outliers**: Median and IQR are resistant to extreme values
 - **Centered**: Distribution centered around 0 for each feature
 - **Comparable scales**: All three regions have similar variance after scaling
-- **Minimal U12 contamination**: Rare U12s (~0.5%) don't significantly affect robust statistics
+- **Minimal U12 contamination**: Rare U12s (${\sim}0.5\%$) don't significantly affect robust statistics
 
 ### Normalization Modes
 
@@ -149,10 +149,10 @@ Where IQR is the interquartile range (75th percentile - 25th percentile).
 - `three_z_score`: 3' splice site z-score
 
 **Augmented features (optional, 7D default):**
-- `min_all`: min(five_z, bp_z, three_z) — Requires ALL signals strong
-- `absdiff_5_bp`: |five_z - bp_z| — Penalizes 5'/BP imbalance
-- `absdiff_5_3`: |five_z - three_z| — Penalizes 5'/3' imbalance
-- `absdiff_bp_3`: |bp_z - three_z| — Penalizes BP/3' imbalance
+- `min_all`: $\min(z_{5'}, z_{\text{BP}}, z_{3'})$ — Requires ALL signals strong
+- `absdiff_5_bp`: $|z_{5'} - z_{\text{BP}}|$ — Penalizes 5′/BP imbalance
+- `absdiff_5_3`: $|z_{5'} - z_{3'}|$ — Penalizes 5′/3′ imbalance
+- `absdiff_bp_3`: $|z_{\text{BP}} - z_{3'}|$ — Penalizes BP/3′ imbalance
 
 The augmented features help the linear SVM reject "one-end-strong" false positives—U2-type introns with one unusually U12-like signal.
 
@@ -161,7 +161,7 @@ The augmented features help the linear SVM reject "one-end-strong" false positiv
 intronIC uses a linear support vector machine (sklearn's `LinearSVC`):
 
 - **Kernel**: Linear (interpretable coefficients)
-- **Class weights**: Balanced to handle ~0.5% U12 prevalence
+- **Class weights**: Balanced to handle ${\sim}0.5\%$ U12 prevalence
 - **Regularization**: L2 penalty, C optimized via cross-validation
 - **Convergence**: max_iter=50,000, tol=1e-4
 
@@ -169,9 +169,9 @@ intronIC uses a linear support vector machine (sklearn's `LinearSVC`):
 
 The raw SVM outputs decision distances (signed distance from hyperplane). These are converted to probabilities using **Platt scaling** (sigmoid calibration):
 
-$$P(\text{U12}) = \frac{1}{1 + \exp(A \cdot f(x) + B)}$$
+$$P(\text{U12}) = \frac{1}{1 + \exp(A \cdot f(\mathbf{x}) + B)}$$
 
-Where $f(x)$ is the decision function output, and $A, B$ are fitted parameters.
+Where $f(\mathbf{x})$ is the decision function output, and $A$, $B$ are fitted parameters.
 
 ### Ensemble Training
 
