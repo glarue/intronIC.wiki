@@ -186,6 +186,6 @@ awk '($2>0 && $11 < 50)' species.meta.iic
 ### Converting to FASTA
 
 ```bash
-# All U12 intron sequences
+# All U12-type intron sequences
 awk '$2 > 90 {print ">"$1"\n"$4}' species.introns.iic > u12.fasta
 ```

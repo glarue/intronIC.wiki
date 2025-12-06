@@ -150,7 +150,7 @@ Where IQR is the interquartile range (75th percentile - 25th percentile).
 - `absdiff_5_3`: |five_z - three_z| — Penalizes 5'/3' imbalance
 - `absdiff_bp_3`: |bp_z - three_z| — Penalizes BP/3' imbalance
 
-The augmented features help the linear SVM reject "one-end-strong" false positives—U2 introns with one unusually U12-like signal.
+The augmented features help the linear SVM reject "one-end-strong" false positives—U2-type introns with one unusually U12-like signal.
 
 ### Linear SVM
 
@@ -212,7 +212,7 @@ Species with different GC content than human may show shifted score distribution
 
 ### U12-Absent Lineages
 
-For species known to lack U12 introns (C. elegans, many fungi):
+For species known to lack U12-type introns (C. elegans, many fungi):
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species \
@@ -223,7 +223,7 @@ The reduced prior shifts probability thresholds to minimize false positives.
 
 ### Cross-Species Performance
 
-The default human-trained model generalizes well to other vertebrates and most eukaryotes with U12 introns. Performance may degrade for:
+The default human-trained model generalizes well to other vertebrates and most eukaryotes with U12-type introns. Performance may degrade for:
 
 - Very distant lineages (plants, protists)
 - Lineages with unusual U12 motifs
@@ -263,7 +263,7 @@ The `-p N` flag parallelizes PWM scoring:
 **Original intronIC paper:**
 > Moyer DC, Larue GE, Hershberger CE, Roy SW, Padgett RA. (2020) Comprehensive database and evolutionary dynamics of U12-type introns. *Nucleic Acids Research* 48(13):7066–7078. [doi:10.1093/nar/gkaa464](https://doi.org/10.1093/nar/gkaa464)
 
-**U12 intron databases:**
+**U12-type intron databases:**
 > Alioto TS. (2007) U12DB: a database of orthologous U12-type spliceosomal introns. *Nucleic Acids Research* 35:D110-D115. [doi:10.1093/nar/gkl842](https://doi.org/10.1093/nar/gkl842)
 
 **Branch point mapping:**

@@ -2,7 +2,7 @@
 
 `intronIC` is a modular tool for intron extraction and U12/U2 classification. It has two primary uses:
 
-1. **Classification mode**: Score all annotated introns against expectations for U12 introns, and classify introns as either U2- or U12-type using a support-vector machine (SVM)-based approach.
+1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a support-vector machine (SVM)-based approach.
 2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract` or the `-s` flag with `classify`).
 
 intronIC supports multiple input modes:
@@ -16,12 +16,12 @@ intronIC supports multiple input modes:
 
 Eukaryotic pre-mRNA splicing is catalyzed by two distinct spliceosomes:
 
-**Major (U2-type) spliceosome** — Splices ~99.5% of introns
+**Major (U2-dependent) spliceosome** — Splices ~99.5% of introns
 - Recognizes GT-AG (most common) or GC-AG terminal dinucleotides
 - Uses U1, U2, U4, U5, U6 snRNPs
 - Branch point consensus: loose, A within ~18-40 nt of 3'SS
 
-**Minor (U12-type) spliceosome** — Splices ~0.5% of introns
+**Minor (U12-dependent) spliceosome** — Splices ~0.5% of introns
 - Recognizes both AT-AC (~25%) and GT-AG (~75%) terminal dinucleotides
 - Uses U11, U12, U4atac, U6atac, U5 snRNPs
 - Branch point consensus: highly conserved TCCTTAAC motif, typically 11-13 nt from 3'SS

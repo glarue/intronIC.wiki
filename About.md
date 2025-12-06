@@ -6,7 +6,7 @@
 
 Minor introns usually represent ~0.5% (at most) of a given genome's introns, and contain distinct splicing motifs which make them amenable to bioinformatic identification. Despite their rarity, U12-type introns are:
 
-- **Functionally important**: Genes containing U12 introns are often involved in essential cellular processes
+- **Functionally important**: Genes containing U12-type introns are often involved in essential cellular processes
 - **Evolutionarily conserved**: Present in most eukaryotic lineages, with documented losses in nematodes, some fungi, and certain protists
 - **Kinetically distinct**: Spliced more slowly than U2-type introns, potentially serving regulatory roles
 
@@ -49,7 +49,7 @@ This avoids arbitrary score thresholds and provides probabilistic classification
 - Fractional position within transcript
 - Terminal dinucleotides and motif sequences
 
-This information, which is otherwise non-trivial to acquire, enables downstream analyses of U12 intron distribution, positional biases, and evolutionary patterns.
+This information, which is otherwise non-trivial to acquire, enables downstream analyses of U12-type intron distribution, positional biases, and evolutionary patterns.
 
 ### Citation
 

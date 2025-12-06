@@ -66,7 +66,7 @@ Information about the run will be printed to the screen; this same information (
 [#] * GG-AG (12/328, 3.66%)
 [#] * GA-AG (11/328, 3.35%)
 [#] * AG-AG (10/328, 3.05%)
-[#] [12] ([3] unique, [9] redundant) putatively misannotated U12 introns corrected in [homo_sapiens.annotation.iic]
+[#] [12] ([3] unique, [9] redundant) putatively misannotated U12-type introns corrected in [homo_sapiens.annotation.iic]
 [#] [12074] introns included in scoring analysis
 [#] [11272] introns used to build U2 branch point matrix (5'SS in bottom [95]th percentile)
 [#] Scoring introns using the following regions: [five, bp]
@@ -96,8 +96,8 @@ Starting optimization round 5/5
 weighted avg       1.00      1.00      1.00      4189
 
 [#] [1] putative U12 scores were not robust to boundary switching
-[#] [10] putative AT-AC U12 introns found.
-[#] [31] putative U12 introns found with scores > [90]%
+[#] [10] putative AT-AC U12-type introns found.
+[#] [31] putative U12-type introns found with scores > [90]%
 [#] Adding scores to intron sequences file
 [#] Generating figures
 [#] Run finished in [7.161 minutes]
