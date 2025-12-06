@@ -71,9 +71,9 @@ Importantly, by default `intronIC` _only processes introns with unique coordinat
 
 `intronIC` should be able to process most annotations (even kinda crappy ones) provided they roughly adhere to [GFF3/GTF](https://en.wikipedia.org/wiki/General_feature_format) formatting standards, and produce a set of output files described in detail on the [Output files](Output-files) page. In order to work with `intronIC`, the annotation file must have parent information in the last column, such that all features (`CDS` or `exon`) from the same transcript/gene can be associated with one another. Beyond that requirement, the parser should be fairly flexible.
 
-At a high level, `inronIC` works by aggregating all of the CDS/exon sequences under their parent transcripts and/or genes based on the parent-child relationships given by the last column in the annotation file. `CDS` features are used preferentially, as they allow intron phase to be determined, but `exon` features are also used in cases where they define unique introns (unless run with `-f cds`).
+At a high level, `intronIC` works by aggregating all of the CDS/exon sequences under their parent transcripts and/or genes based on the parent-child relationships given by the last column in the annotation file. `CDS` features are used preferentially, as they allow intron phase to be determined, but `exon` features are also used in cases where they define unique introns (unless run with `-f cds`).
 
-Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices, do the same with training data for U2- and U12-type introns, feed that information into an SVM optimization routine and output a set of files containing intron sequences, metadata and classification information.
+Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices and classify them using a pretrained SVM model (trained on curated human U2/U12 reference data). The output includes intron sequences, metadata, and classification information. For specialized use cases, users can also train custom models using the `train` subcommand.
 
 ### Basic usage
 

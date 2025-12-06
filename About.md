@@ -22,9 +22,9 @@ Earlier minor intron resources ([U12DB](http://genome.crg.es/datasets/u12/), [Sp
 `intronIC` addresses these limitations by:
 
 - Working with any genome + annotation
-- Using well-established SVM classification
+- Using well-established SVM classification with a pretrained model
 - Producing interpretable probability scores
-- Allowing customization of training data and parameters
+- Supporting custom model training for specialized use cases
 - Providing extensive metadata for downstream analysis
 - Being regularly updated with algorithm improvements
 
