@@ -42,9 +42,9 @@ For example, here is the score scatter plot for introns in human (each point is 
 
 Here are the same kinds of plots for species with significant (_D. melanogaster_) and complete (_C. elegans_) minor intron loss:
 
-_D. melanogaster_             |  _C. elegans_
-:-------------------------:|:-------------------------:
-![](images/drosophila_melanogaster.cds.example.plot.scatter.iic.png)  |  ![](images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png)
+| _D. melanogaster_ | _C. elegans_ |
+|:---:|:---:|
+| <img src="images/drosophila_melanogaster.cds.example.plot.scatter.iic.png" width="400" /> | <img src="images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png" width="400" /> |
 
 The _C. elegans_ plot highlights the presence of a handful of spuriously U12-like introns (red)—previously described in the literature—whose separation from the main cluster of introns is much less clear than in the case of the true positives in _D. melanogaster_.
 
