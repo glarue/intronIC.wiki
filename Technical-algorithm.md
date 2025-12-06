@@ -6,6 +6,8 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 
 **Input:** Genome (FASTA) + Annotation (GFF3/GTF) + Species Name
 
+**Note:** By default, intronIC uses **streaming mode**, which processes one chromosome at a time for ~85% memory reduction on large genomes.
+
 1. **Stage 1: Intron Extraction**
    - Parse annotation hierarchy (gene → transcript → CDS/exon)
    - Infer intron coordinates from exon gaps
@@ -61,13 +63,12 @@ Exon 1          Intron 1        Exon 2          Intron 2        Exon 3
 
 ### Position Weight Matrices
 
-Position weight matrices (PWMs) capture the probability of observing each nucleotide at each position in a motif. intronIC uses separate matrices for:
+Position weight matrices (PWMs) capture the probability of observing each nucleotide at each position in a motif. intronIC includes PWMs for:
 
-| Region | U12 AT-AC | U12 GT-AG | U2 GT-AG | U2 GC-AG |
-|--------|-----------|-----------|----------|----------|
-| 5' splice site | ✓ | ✓ | ✓ | ✓ |
-| Branch point | ✓ | ✓ | ✓ | ✓ |
-| 3' splice site | ✓ | ✓ | ✓ | ✓ |
+- **U12-type**: AT-AC and GT-AG subtypes
+- **U2-type**: GT-AG and GC-AG subtypes
+
+Each subtype has PWMs for all three regions (5' splice site, branch point, 3' splice site).
 
 ### Scoring Regions
 
@@ -130,7 +131,7 @@ Where IQR is the interquartile range (75th percentile - 25th percentile).
 | `adaptive` | Refit scales on experimental data | Species with different GC content |
 | `auto` | Use human if available in model | Default behavior |
 
-**Important:** For reproducible results on genome subsets, save and reload the normalizer from a full-genome run.
+**Note:** The pretrained model includes its scaler, so results are reproducible without additional steps when using `--normalizer-mode human` or `auto`.
 
 ---
 
