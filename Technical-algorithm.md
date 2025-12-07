@@ -40,9 +40,9 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 Introns are inferred from gaps between consecutive exons (or CDS features) within the same transcript:
 
 ```
-Exon 1            Intron 1            Exon 2            Intron 2            Exon 3
+Exon 1        Intron 1          Exon 2          Intron 2          Exon 3
 [==]------------------------------[==]------------------------------[==]
-1-100           101-1,600         1,601-1,700       1,701-3,200       3,201-3,300
+1-100          101-1600         1601-1700        1701-3200        3201-3300
 ```
 
 **Priority:** CDS features are preferred over exon features when available, as they enable phase calculation.
