@@ -125,7 +125,7 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 - **Robust to outliers**: Median and IQR are resistant to extreme values
 - **Centered**: Distribution centered around 0 for each feature
 - **Comparable scales**: All three regions have similar variance after scaling
-- **Minimal U12 contamination**: Rare U12s (${\sim}0.5\%$) don't significantly affect robust statistics
+- **Minimal U12 contamination**: Rare U12s (~0.5%) don't significantly affect robust statistics
 
 ### Normalization Modes
 
@@ -161,17 +161,18 @@ The augmented features help the linear SVM reject "one-end-strong" false positiv
 intronIC uses a linear support vector machine (sklearn's `LinearSVC`):
 
 - **Kernel**: Linear (interpretable coefficients)
-- **Class weights**: Balanced to handle ${\sim}0.5\%$ U12 prevalence
-- **Regularization**: L2 penalty, C optimized via cross-validation
+- **Class weights**: Balanced to handle ~0.5% U12 prevalence
+- **Regularization**: L1 or L2 penalty (selected via cross-validation), C optimized via grid search
 - **Convergence**: max_iter=50,000, tol=1e-4
 
 ### Probability Calibration
 
-The raw SVM outputs decision distances (signed distance from hyperplane). These are converted to probabilities using **Platt scaling** (sigmoid calibration):
+The raw SVM outputs decision distances (signed distance from hyperplane). These are converted to probabilities using sklearn's `CalibratedClassifierCV`. During training, both **sigmoid** (Platt scaling) and **isotonic** calibration are evaluated via cross-validation, and the method with lower log-loss is selected.
 
-$$P(\text{U12}) = \frac{1}{1 + \exp(A \cdot f(\mathbf{x}) + B)}$$
+- **Sigmoid (Platt scaling)**: Fits a logistic function with 2 parameters—assumes sigmoid-shaped relationship between decision function and probability
+- **Isotonic**: Non-parametric monotonically increasing step function—more flexible, typically selected when sufficient training data is available
 
-Where $f(\mathbf{x})$ is the decision function output, and $A$, $B$ are fitted parameters.
+The default pretrained model uses **isotonic** calibration.
 
 ### Ensemble Training
 
