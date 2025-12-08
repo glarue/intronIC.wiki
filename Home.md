@@ -19,10 +19,10 @@
 
 ## Quick Links
 
-🚀 **[Quick Start](Quick-start)** — Installation and first run  
-📊 **[Overview](Overview)** — Algorithm and classification basics  
-📁 **[Output Files](Output-files)** — Understanding results  
-🔧 **[Full Usage Info](Usage-info)** — Complete CLI reference
+**[Quick Start](Quick-start)** — Installation and first run
+**[Overview](Overview)** — Algorithm and classification basics
+**[Output Files](Output-files)** — Understanding results
+**[Full Usage Info](Usage-info)** — Complete CLI reference
 
 ---
 
