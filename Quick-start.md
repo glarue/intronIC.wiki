@@ -4,16 +4,16 @@
 
 ### Using pip (recommended)
 
-Install the latest version directly from GitHub:
-
-```bash
-python -m pip install git+https://github.com/glarue/intronIC
-```
-
-Or install the last stable version from PyPI:
+Install the last stable version from PyPI:
 
 ```bash
 python -m pip install intronIC
+```
+
+Or install the latest version directly from GitHub:
+
+```bash
+python -m pip install git+https://github.com/glarue/intronIC
 ```
 
 To upgrade to the latest version:
@@ -61,7 +61,7 @@ pip install -e .
 
 All required dependencies are installed automatically by pip.
 
-`intronIC` was developed on Linux and has been tested on macOS and Windows.
+`intronIC` was developed on Linux and has only been minimally tested on macOS and Windows.
 
 ## Useful arguments
 
@@ -104,7 +104,7 @@ Example configuration:
 
 ```yaml
 scoring:
-  threshold: 95.0
+  threshold: 90.0
   exclude_noncanonical: false
 
 extraction:
@@ -170,10 +170,10 @@ If you are running multiple versions of the same species and would like to keep 
 Memory usage scales with genome annotation density. Typical requirements:
 
 - **Human genome with `--streaming` (default)**: ~2-3 GB peak memory
-- **Human genome** (GRCh38): ~12 GB peak memory (standard mode)
-- **Non-model genomes**: 2-5 GB depending on annotation density
+- **Human genome** (GRCh38): ~18 GB peak memory (standard mode)
+- **Non-model genomes**: 1-5 GB depending on annotation density
 
-Memory usage is primarily driven by the number of annotated introns rather than genome size. For large genomes, use `--streaming` mode to dramatically reduce memory requirements.
+Memory usage is primarily driven by the number of annotated introns rather than genome size. For large genomes, use `--streaming` mode (the default) to dramatically reduce memory requirements.
 
 ### Streaming mode (default)
 

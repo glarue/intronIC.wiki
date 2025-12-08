@@ -36,7 +36,7 @@ To train a model on reference sequences:
 intronIC train -n homo_sapiens
 ```
 
-This creates a `.model.pkl` file that can be used for classification.
+This creates a `.model.pkl` file that can be used for classification; model training (depending on selected options) can take many hours. The default model should serve most users well in most cases.
 
 ### Extracting intron sequences only
 
@@ -49,58 +49,62 @@ intronIC extract -g genome.fa -a annotation.gff -n species
 Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `log.iic` file:
 
 ```
-[#] Starting run on [homo_sapiens (HomSap)]
-[#] Run command: [/home/glarue/Documents/Coding/Python/Research/intronIC/intronIC -g /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz -a /home/glarue/Documents/Coding/Python/Research/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens]
-[#] Using [cds,exon] features to define introns
-[#] [58933] introns found in [Homo_sapiens.Chr19.Ensembl_91.gff3.gz]
-[#] [38681] introns with duplicate coordinates excluded
-[#] [8178] introns omitted from scoring based on the following criteria:
-[#] * short (<30 nt): 66
-[#] * ambiguous nucleotides in scoring regions: 0
-[#] * non-canonical boundaries: 0
-[#] * overlapping coordinates: 0
-[#] * not in longest isoform: 8112
-[#] Most common non-canonical splice sites:
-[#] * AT-AG (17/328, 5.18%)
-[#] * GT-TG (12/328, 3.66%)
-[#] * GG-AG (12/328, 3.66%)
-[#] * GA-AG (11/328, 3.35%)
-[#] * AG-AG (10/328, 3.05%)
-[#] [12] ([3] unique, [9] redundant) putatively misannotated U12-type introns corrected in [homo_sapiens.annotation.iic]
-[#] [12074] introns included in scoring analysis
-[#] [11272] introns used to build U2 branch point matrix (5'SS in bottom [95]th percentile)
-[#] Scoring introns using the following regions: [five, bp]
-[#] Raw scores calculated for [20689] U2 and [387] U12 reference introns
-[#] Raw scores calculated for [12074] experimental introns
-[#] Non-redundant training sets: [20556] U2, [387] U12
-[#] Training SVM using reference data
-Starting optimization round 1/5
-Starting optimization round 2/5
-Starting optimization round 3/5
-Starting optimization round 4/5
-Starting optimization round 5/5
-[#] Range for 'C' after [5] rounds of optimization: [976.5411685881514]-[976.5419176464368]
-[#] Set classifier value for 'C': [976.5415431172212]
-[#] Training classifier with optimized hyperparameters
-[#] Average classifier performance on training data:
-	F1	[1.0]
-	P-R AUC	[1.0]
-[#] Classifier performance details:
-              precision    recall  f1-score   support
+================================================================================
+intronIC v2.0.0
+Started: 2025-12-08 12:44:39
+================================================================================
 
-          U2       1.00      1.00      1.00      4112
-         U12       1.00      1.00      1.00        77
+Command and Configuration:
+  Command: /home/glarue/code/intronIC/.pixi/envs/default/bin/intronIC -g GCF_000001405.40_GRCh38.p14_genomic.fna.gz -a
+GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
+  Working directory: /home/glarue/code/intronIC/run_tests/hsapiens
+  Run name: homo_sapiens.cds
+  Input mode: annotation
+  Classification threshold: 90.0%
+  Output directory: /home/glarue/code/intronIC/run_tests/hsapiens
+  Genome: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.fna.gz
+  Annotation: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.gff.gz
+  Model: /home/glarue/code/intronIC/pretrained.sigmoid.model.pkl
 
-    accuracy                           1.00      4189
-   macro avg       1.00      1.00      1.00      4189
-weighted avg       1.00      1.00      1.00      4189
+ℹ Streaming mode: processing per-contig
+ℹ Loading pretrained model from /home/glarue/code/intronIC/pretrained.sigmoid.model.pkl
+Loaded ensemble with 16 models
+Extracted frozen scaler from model normalizer
+ℹ Loading PWM matrices
+ℹ Indexing annotation: GCF_000001405.40_GRCh38.p14_genomic.gff.gz
+Indexed 4,932,571 annotations across 705 contigs
+ℹ Using indexed genome access: GCF_000001405.40_GRCh38.p14_genomic.fna.gz
+ℹ Processing 705 contigs in parallel (8 processes)
+Merging output: 202,594 (11.89%) scored + 45,650 (2.68%) omitted = 248,244 (14.56%) total introns for output files
+ℹ Streaming classification complete: 202,594 introns classified
+Total genes: 55,619, introns generated: 1,704,427
 
-[#] [1] putative U12 scores were not robust to boundary switching
-[#] [10] putative AT-AC U12-type introns found.
-[#] [31] putative U12-type introns found with scores > [90]%
-[#] Adding scores to intron sequences file
-[#] Generating figures
-[#] Run finished in [7.161 minutes]
+Intron Filtering Summary:
+┌────────────────────────────┬────────────┬────────────┐
+│ Category                   │ Included   │ Excluded   │
+├────────────────────────────┼────────────┼────────────┤
+│   Duplicates               │          0 │  1,457,363 │
+│   Too short                │          0 │        240 │
+│   Ambiguous bases          │          0 │          4 │
+│   Non-canonical            │        525 │          0 │
+│   Overlapping              │          0 │          0 │
+│   Alternative isoform      │          0 │     45,211 │
+├────────────────────────────┼────────────┼────────────┤
+│ Total excluded             │            │  1,502,818 │
+│ Retained for scoring       │            │    201,414 │
+└────────────────────────────┴────────────┴────────────┘
+
+
+Classification Results (threshold: 90.0%):
+┌──────────────────────┬───────────┬────────────┐
+│ Type                 │ Count     │ Percentage │
+├──────────────────────┼───────────┼────────────┤
+│ U12-type (total)     │       702 │      0.35% │
+│ U12-type (AT-AC)     │       185 │      0.09% │
+│ U2-type              │   201,892 │     99.65% │
+├──────────────────────┼───────────┼────────────┤
+│ Total                │   202,594 │    100.00% │
+└──────────────────────┴───────────┴────────────┘
 ```
 
 ## Sequence extraction only
@@ -127,7 +131,7 @@ Example configuration:
 
 ```yaml
 scoring:
-  threshold: 95.0
+  threshold: 90.0
   exclude_noncanonical: false
 
 extraction:
@@ -150,15 +154,6 @@ Standard classification uses adaptive normalization by default:
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n drosophila_melanogaster
-```
-
-### For U12-absent species (e.g., C. elegans)
-
-Use human normalization mode and a reduced species prior to minimize false positives:
-
-```bash
-intronIC -g genome.fa -a annotation.gff -n caenorhabditis_elegans \
-         --normalizer-mode human --species-prior 1e-6
 ```
 
 ### Reproducible normalization across runs
@@ -209,10 +204,10 @@ intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens -p 8
 For very small genomes or debugging, you can opt into in-memory mode:
 
 ```bash
-intronIC -g genome.fa -a annotation.gff -n species --in-memory
+intronIC -g genome.fa -a annotation.gff -n species --no-streaming
 ```
 
-This loads the full genome into memory. Only recommended for genomes <100 MB.
+This loads the full genome into memory. Only recommended for genomes <100 MB; it is not appreciably faster than the default streaming mode and uses significantly more memory.
 
 ---
 

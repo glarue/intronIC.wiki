@@ -168,7 +168,7 @@ Examples:
   intronIC classify -g genome.fa -a annotation.gff -n species -p 8
 
   # Use in-memory mode for very small genomes
-  intronIC classify -g genome.fa -a annotation.gff -n species --in-memory
+  intronIC classify -g genome.fa -a annotation.gff -n species --no-streaming
 
   # Backward compatible (no subcommand = classify)
   intronIC -g genome.fa -a annotation.gff -n species --model species.model.pkl
