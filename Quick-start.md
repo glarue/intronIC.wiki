@@ -125,7 +125,7 @@ intronIC --config my_config.yaml -g genome.fa -a annotation.gff -n species
 
 * If you have installed via `pip`, first download the chromosome 19 [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz) and [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz) sample files into a directory of your choice.
 
-* If you have cloned the repo, first change to the `/intronIC/intronIC/test_data` subdirectory, which contains Ensembl annotations and sequence for chromosome 19 of the human genome. Replace `intronIC` with `../intronIC.py` in the following examples.
+* If you have cloned the repo, first change to the `src/intronIC/data/test_data` subdirectory, which contains Ensembl annotations and sequence for chromosome 19 of the human genome. From the repo root, you can run `python -m intronIC` instead of `intronIC` in the following examples.
 
 ### Classify annotated introns
 

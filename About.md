@@ -8,7 +8,6 @@ Minor introns usually represent ~0.5% (at most) of a given genome's introns, and
 
 - **Functionally important**: Genes containing U12-type introns are often involved in essential cellular processes
 - **Evolutionarily conserved**: Present in most eukaryotic lineages, with documented losses in nematodes, some fungi, and certain protists
-- **Kinetically distinct**: Spliced more slowly than U2-type introns, potentially serving regulatory roles
 
 ### Why intronIC?
 
