@@ -189,8 +189,10 @@ intronIC -g genome.fa -a annotation.gff -n species --no-streaming
 
 Runtime scales approximately linearly with the number of annotated introns:
 
-- **Human genome**: ~6 minutes (single process, ~250k introns)
-- **Non-model genomes**: typically `1-5 minutes
-- **Small test datasets**: <1 minute
+- **Human genome**: ~6-10 minutes (`-p 8`, ~250k introns)
+- **Non-model genomes**: typically 2-5 minutes (`-p 8`)
+- **Small test datasets**: 1-2 minutes
+
+**Note:** These estimates are for **classification with the default model**. Model training with `intronIC train` can take significantly longer (minutes to hours) depending on configuration options.
 
 Using parallel processes (`-p`) can significantly reduce runtime for the scoring phase, though extraction is primarily I/O-bound.

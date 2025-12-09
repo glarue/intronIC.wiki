@@ -12,9 +12,9 @@ This page provides practical examples for common intronIC use cases. For full ar
 
 ## Basic usage
 
-### Classification with pretrained model (fastest)
+### Classification (recommended for most users)
 
-Use the default pretrained model for immediate classification:
+The default pretrained model is loaded automatically:
 
 ```bash
 intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz \
@@ -22,10 +22,10 @@ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz \
          -n homo_sapiens
 ```
 
-Or explicitly specify a model:
+This works for virtually all species. You can optionally specify a custom model:
 
 ```bash
-intronIC -g genome.fa -a annotation.gff -n species --model species.model.pkl
+intronIC -g genome.fa -a annotation.gff -n species --model custom.model.pkl
 ```
 
 ### Training a new model
@@ -146,19 +146,9 @@ performance:
   processes: 8
 ```
 
-## Cross-species classification
+## Advanced: Custom normalization (rarely needed)
 
-### For U12-containing species
-
-Standard classification uses adaptive normalization by default:
-
-```bash
-intronIC -g genome.fa -a annotation.gff -n drosophila_melanogaster
-```
-
-### Reproducible normalization across runs
-
-For consistent results when analyzing subsets of a genome:
+For most species, the default settings work well. In rare cases where you need reproducible normalization across multiple runs on genome subsets:
 
 ```bash
 # First run: fit and save normalizer on full genome
@@ -169,6 +159,8 @@ intronIC -g genome.fa -a annotation.gff -n species \
 intronIC -g subset.fa -a subset.gff -n species \
          --load-normalizer species.normalizer.pkl
 ```
+
+**Note:** This is an advanced feature. For standard analyses, simply use default settings.
 
 ## Parallel processing
 
