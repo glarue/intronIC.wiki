@@ -172,7 +172,7 @@ The raw SVM outputs decision distances (signed distance from hyperplane). These 
 - **Sigmoid (Platt scaling)**: Fits a logistic function with 2 parameters—assumes sigmoid-shaped relationship between decision function and probability
 - **Isotonic**: Non-parametric monotonically increasing step function—more flexible, typically selected when sufficient training data is available
 
-The default pretrained model uses **isotonic** calibration.
+The default pretrained model uses **sigmoid** calibration.
 
 ### Ensemble Training
 
