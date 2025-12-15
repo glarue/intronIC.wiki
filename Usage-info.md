@@ -26,12 +26,13 @@ usage: intronIC [-h] [--version] [--quiet] [--debug] [--config CONFIG_PATH]
 intronIC: Intron classification and extraction tool
 
 positional arguments:
-  {train,classify,extract}
+  {train,classify,extract,test}
                         Command to run (default: classify if not specified)
     train               Train a classifier on reference data only (no
                         genome/annotation needed)
     classify            Extract and classify introns from genome/annotation
     extract             Extract intron sequences without classification
+    test                Run installation test with bundled test data
 
 options:
   -h, --help            show this help message and exit
@@ -155,6 +156,9 @@ advanced options:
   --seed SEED           Random seed (default: 42)
 
 Examples:
+  # Test installation with bundled data
+  intronIC test -p 4
+
   # Train a model on reference data (no genome needed!)
   intronIC train -n homo_sapiens
 

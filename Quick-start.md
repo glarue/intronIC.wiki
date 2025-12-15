@@ -47,9 +47,23 @@ cd intronIC
 pip install -e .
 ```
 
+## Verifying Installation
+
+After installing, verify it works with the bundled test data:
+
+```bash
+# Quick installation test (~1 minute with -p 4)
+intronIC test -p 4
+
+# Show where test data is located
+intronIC test --show-only
+```
+
+This runs a smoke test to ensure intronIC is working correctly.
+
 ## Dependencies
 
-`intronIC` requires Python 3.8+ and the following packages:
+`intronIC` requires Python 3.10+ and the following packages:
 
 * **[numpy](https://numpy.org/)** `>=1.19.0` — Numerical operations
 * **[scipy](https://scipy.org/)** `>=1.5.0` — Scientific computing
@@ -123,7 +137,19 @@ intronIC --config my_config.yaml -g genome.fa -a annotation.gff -n species
 
 ## Running on test dataset
 
-* If you have installed via `pip`, first download the chromosome 19 [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz) and [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz) sample files into a directory of your choice.
+The easiest way to test intronIC is with the bundled test data:
+
+```bash
+intronIC test -p 4
+```
+
+This automatically uses the included chromosome 19 test data and verifies your installation.
+
+### Manual test with custom data
+
+If you prefer to manually test with specific files:
+
+* If you have installed via `pip`, the test data is bundled with the package. Use `intronIC test --show-only` to see the location, or download the chromosome 19 [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz) and [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz) sample files into a directory of your choice.
 
 * If you have cloned the repo, first change to the `src/intronIC/data/test_data` subdirectory, which contains Ensembl annotations and sequence for chromosome 19 of the human genome. From the repo root, you can run `python -m intronIC` instead of `intronIC` in the following examples.
 
