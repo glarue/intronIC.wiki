@@ -2,13 +2,26 @@
 
 This page provides practical examples for common intronIC use cases. For full argument documentation, see the [Usage info](Usage-info) page.
 
-## Test data setup
+## Quick test
 
-* If you installed via `pip`, download the chromosome 19 test files:
-  - [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz)
-  - [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz)
+The easiest way to verify your installation:
 
-* If you cloned the repo, the test data is in `intronIC/test_data/`.
+```bash
+# Run bundled test (Human Chr19, ~1 min with -p 4)
+intronIC test -p 4
+
+# Show test data location on your system
+intronIC test --show-only
+```
+
+## Test data for manual runs
+
+If you prefer to run classification manually with test data:
+
+* Test data is bundled with the package—use `intronIC test --show-only` to find its location
+* Alternatively, download the chromosome 19 test files:
+  - [FASTA](https://github.com/glarue/intronIC/raw/main/src/intronIC/data/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz)
+  - [GFF3](https://github.com/glarue/intronIC/raw/main/src/intronIC/data/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz)
 
 ## Basic usage
 
