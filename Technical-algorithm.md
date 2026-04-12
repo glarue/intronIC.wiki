@@ -178,10 +178,10 @@ The default model uses 8 features (8D):
 - `support2`: second-largest of max(0, s5z), max(0, BPz), max(0, s3z) — encodes "at least two of the three scoring regions positively support U12." Zero when only one site is positive, directly targeting the one-end-strong false positive pattern.
 
 **Extra features (4D):**
-- `bp_offset`: branch point adenosine distance from 3'SS (negative integer). U12 introns cluster at -10 to -15; U2 at -20 to -35.
+- `bp_offset`: branch point adenosine distance from 3'SS (negative integer). U12-type introns cluster at -10 to -15; U2-type introns at -20 to -35.
 - `ppt_t_weighted`: T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) over a fixed 20 nt window immediately upstream of the 3'SS scoring boundary. Measures PPT presence; higher values indicate U2-like pyrimidine tracts.
 - `ppt_longest_run`: longest uninterrupted C/T run in the same 20 nt window.
-- `bp_scan_confidence`: log2(best/mean) of U12 PWM scores across all positions in the BP search window. Measures BPS motif sharpness; U12 introns have sharp peaks (~5.2), U2 introns have flatter landscapes (~5.0).
+- `bp_scan_confidence`: log2(best/mean) of U12 PWM scores across all positions in the BP search window. Measures BPS motif sharpness; U12-type introns have sharp peaks (~5.2), U2-type introns have flatter landscapes (~5.0).
 
 **Linear coefficient reference** (from a parallel 8D linear model, for interpretability):
 
@@ -275,7 +275,7 @@ The reduced prior shifts probability thresholds to minimize false positives.
 The default human-trained model generalizes well to other vertebrates and most eukaryotes with U12-type introns. Performance may degrade for:
 
 - Very distant lineages (plants, protists)
-- Lineages with unusual U12 motifs
+- Lineages with unusual U12-type motifs
 - Species with extreme GC bias
 
 Consider providing species-specific reference sequences for best results.
