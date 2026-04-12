@@ -196,7 +196,7 @@ If you are running multiple versions of the same species and would like to keep 
 Memory usage scales with genome annotation density. Typical requirements:
 
 - **Human genome with `--streaming` (default)**: ~2-3 GB peak memory
-- **Human genome** (GRCh38): ~18 GB peak memory (standard mode)
+- **Human genome** (GRCh38): ~12-18 GB peak memory (standard mode, varies by system)
 - **Non-model genomes**: 1-5 GB depending on annotation density
 
 Memory usage is primarily driven by the number of annotated introns rather than genome size. For large genomes, use `--streaming` mode (the default) to dramatically reduce memory requirements.

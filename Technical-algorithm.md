@@ -81,7 +81,7 @@ Default scoring windows relative to splice sites:
 | Region | Start | End | Length | Description |
 |--------|-------|-----|--------|-------------|
 | 5' SS | -3 | +9 | 12 bp | Includes last 3 bp of upstream exon |
-| Branch point | -55 | 3'SS boundary | ~49 bp | Search window, excludes 3'SS region |
+| Branch point | -55 | -5 (clamped at 3'SS boundary) | up to 50 bp | Search window, clamped to exclude 3'SS region |
 | 3' SS | -6 | +4 | 10 bp | Core acceptor only (excludes PPT) |
 
 **Non-overlapping regions:** The branch point search window is clamped at the 3'SS scoring boundary to prevent feature overlap. For a 100 bp intron, the BP search region covers positions 45–93 and the 3'SS covers 94–100.
@@ -148,6 +148,8 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 - **Centered**: Distribution centered around 0 for each feature
 - **Comparable scales**: All three regions have similar variance after scaling
 - **Minimal U12 contamination**: Rare U12s (~0.5%) don't significantly affect robust statistics
+
+**Note:** A second normalization step (sklearn `StandardScaler`) is applied inside the classification pipeline to the full augmented feature vector (base z-scores + composite features + extra features). This ensures all features have zero mean and unit variance before SVM classification.
 
 ### Normalization Modes
 
@@ -286,7 +288,7 @@ Consider providing species-specific reference sequences for best results.
 
 Memory scales with annotation density:
 - Loads all intron sequences into memory
-- Human genome (~250k introns): ~12 GB peak
+- Human genome (~250k introns): ~12-18 GB peak (varies by system and annotation density)
 
 ### Streaming Mode (`--streaming`)
 

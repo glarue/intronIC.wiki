@@ -24,7 +24,7 @@ Eukaryotic pre-mRNA splicing is catalyzed by two distinct spliceosomes:
 **Minor (U12-dependent) spliceosome** — Splices ~0.5% of introns
 - Recognizes both AT-AC (~25%) and GT-AG (~75%) terminal dinucleotides
 - Uses U11, U12, U4atac, U6atac, U5 snRNPs
-- Branch point consensus: highly conserved TCCTTAAC motif, typically 11-13 nt from 3'SS
+- Branch point consensus: highly conserved TCCTTAAC motif, typically 10-15 nt from 3'SS (median ~13 nt)
 
 Despite their rarity, U12-type introns are functionally important and evolutionarily conserved across most eukaryotic lineages. Their loss has been documented in several lineages including *C. elegans*, certain fungi, and some protists ([Alioto 2007](https://doi.org/10.1093/nar/gkl842); [Moyer et al. 2020](https://doi.org/10.1093/nar/gkaa464)).
 
@@ -59,7 +59,9 @@ intronIC uses a three-stage pipeline for intron classification:
 
 2. **Normalization** — Convert raw scores to z-scores using robust scaling (median/IQR). See [Technical Details](Technical-algorithm) for details.
 
-3. **SVM Classification** — Linear SVM with balanced class weights outputs probability scores (0-100%)
+3. **Feature Engineering** — Compute composite features (multi-site corroboration, BP position, PPT metrics, BPS motif sharpness)
+
+4. **SVM Classification** — RBF SVM ensemble with balanced class weights outputs probability scores (0-100%)
 
 For more details on the algorithm, including normalization, feature augmentation, and the pretrained model architecture, see the [Technical Details](Technical-algorithm) page.
 

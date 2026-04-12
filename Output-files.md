@@ -46,7 +46,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)      100.0   TTTCAGCTCAAATTCTCAAGAGCAA
 ```
 
 1. label (without score tag)
-2. score (or '`.`' if run with `-s` or otherwise unscored)
+2. score (or '`.`' if unscored)
 3. upstream (5′ exon) sequence (100 nt by default, configurable via `--flank-len`)
 4. intron sequence
 5. downstream (3′ exon) sequence (100 nt by default, configurable via `--flank-len`)
@@ -99,15 +99,11 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 13. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
 14. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities significantly lower than the specified threshold)
 15. genomic feature used to define the intron (e.g. `cds`, `exon`)
-16. attributes (tags indicating special conditions, e.g. `[n]` for noncanonical, `[c:N]` for boundary-corrected)
+16. attributes (comma-separated tags indicating special conditions, e.g. `noncanonical`, `corrected`, `not_longest_isoform`, `duplicate`)
 
 #### `score_info.iic`
 
-Various scoring information (in order of increasing score).
-
-```
-HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        9.999999999978911       99.99999999997891       14.009663556553722      ACCATATCCTTT    32.68142988959584    5.7780213971590415      TGTTCCTTAACA    ATGTTCCTTAAC    12.230872477795534      3.1791686948829034      AGCTACAGCT      15.970632948856013      8.375420832149185
-```
+Various scoring information (in order of increasing score). The file includes column headers by default. The 30 tab-separated columns are:
 
 1. intron label
 2. relative score (maximum precision); U2 <= 0 < U12
@@ -166,7 +162,7 @@ This makes filtering easier:
 
 ### Raw vs Z-Scores
 
-- **Raw scores** (log-odds ratios): `log₁₀(P(seq|U12) / P(seq|U2))` — Different ranges for each region
+- **Raw scores** (log-odds ratios): `log₂(P(seq|U12) / P(seq|U2))` — Different ranges for each region
 - **Z-scores**: Normalized for comparison — Unit variance, centered around reference distribution
 
 See [Technical Details](Technical-algorithm) for information on the normalization approach.
@@ -179,13 +175,13 @@ See [Technical Details](Technical-algorithm) for information on the normalizatio
 
 ```bash
 # From meta.iic (using relative score)
-awk '($2!="." && $2>0)' species.meta.iic
+awk '($2!="NA" && $2>0)' species.meta.iic
 
 # From bed.iic (using SVM score)
 awk '$5 > 90' species.bed.iic
 
 # Count total U12-type introns
-awk '($2!="." && $2>0)' species.meta.iic | wc -l
+awk '($2!="NA" && $2>0)' species.meta.iic | wc -l
 ```
 
 ### Extracting specific types
@@ -198,7 +194,7 @@ awk '($3 == "AT-AC")' species.meta.iic
 awk '($2 > 5 && $3 == "AT-AC")' species.meta.iic
 
 # U12-type introns in first half of transcript
-awk '($2>0 && $11 < 50)' species.meta.iic
+awk '($2>0 && $12 < 50)' species.meta.iic
 ```
 
 ### Converting to FASTA
