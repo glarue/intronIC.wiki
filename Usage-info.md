@@ -118,11 +118,11 @@ scoring parameters:
                         Include terminal dinucleotides in non-canonical
                         scoring
   --five-score-coords START END, --five_score_coords START END
-                        5' splice site region (default: -3 10; config.yaml: -3 9)
+                        5' splice site region (default: -3 9)
   --bp-region-coords START END, --bp_region_coords START END
                         Branch point region (default: -55 -5)
   --three-score-coords START END, --three_score_coords START END
-                        3' splice site region (default: -14 4; config.yaml: -6 4)
+                        3' splice site region (default: -6 4)
 
 performance options:
   -p PROCESSES, --processes PROCESSES
