@@ -94,7 +94,7 @@ For each intron, the terminal dinucleotides (e.g. GT-AG, AT-AC, GC-AG) determine
 - An **AT-AC** intron is scored with U12 AT-AC and U2 AT-AC matrices
 - A **GC-AG** intron is scored with U12 GT-AG (fallback) and U2 GC-AG matrices
 
-When the U2 model lacks a direct match for the dinucleotide class (e.g. some rare boundary types), it falls back to the GT-AG U2 PWM and masks the terminal dinucleotide positions to prevent the mismatch from dominating the score.
+When either model lacks a direct match for the dinucleotide class (e.g. GC-AG introns use U12 GT-AG as a fallback, rare boundary types fall back to GT-AG for both models), the fallback PWM's terminal dinucleotide positions are masked so that the score reflects the surrounding motif context rather than a dinucleotide mismatch penalty.
 
 ### Log-Odds Ratio Calculation
 
