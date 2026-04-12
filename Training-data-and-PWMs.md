@@ -11,9 +11,8 @@ Intron sequences (**including any flanking exon sequence required for scoring**)
 #### Default reference sets (v2.2.0)
 
 **U12 reference set (472 introns):**
-- IPA-conserved gold standard: human U12-type introns with conservation evidence across multiple species via intron position analysis (IPA)
+- Superset of the original 387-intron set (which drew from U12DB, SpliceRack, and retention studies), plus 85 additional introns with cross-species conservation evidence via intron position analysis (IPA)
 - Branch point positions derived from CoLa-seq empirical data ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))
-- Supersedes the previous 387-intron set which drew from U12DB, SpliceRack, and retention studies
 
 **U2 reference set (30,155 introns):**
 - 20,690 original: human U2 introns conserved across vertebrate species groups (human-mouse-zebrafish, human-macaque-marmoset)
