@@ -70,9 +70,9 @@ Exon 1        Intron 1          Exon 2          Intron 2          Exon 3
 Position weight matrices (PWMs) capture the probability of observing each nucleotide at each position in a motif. intronIC includes PWMs for:
 
 - **U12-type**: AT-AC and GT-AG subtypes
-- **U2-type**: GT-AG and GC-AG subtypes
+- **U2-type**: GT-AG, GC-AG, and AT-AC subtypes
 
-Each subtype has PWMs for all three regions (5' splice site, branch point, 3' splice site).
+Each subtype has PWMs for all three regions (5' splice site, branch point, 3' splice site). The U2 AT-AC PWMs prevent inflated log-ratio scores when scoring AT-AC introns, where the U2 fallback to GT-AG matrices would produce artificially low U2 scores at the dinucleotide positions.
 
 ### Scoring Regions
 
