@@ -118,7 +118,7 @@ For the **branch point region**, position selection and scoring are separate ste
 1. **Position selection**: The search window is scanned with a sliding window using the **U12 BPS PWM only**. The position with the highest raw U12 probability product is selected as the putative branch point.
 2. **Log-ratio scoring**: The **same sequence** at the selected position is then scored with both the U12 and U2 BPS PWMs, and the log-ratio is computed. This ensures the ratio compares both models at the same location.
 
-The branch point adenosine position (`bp_offset`) is reported relative to the 3' splice site, derived from the PWM's defined reference position (biological position 0 in the matrix). U12 branch points cluster tightly at -10 to -15 (median -13), while U2 branch points are more dispersed (-20 to -35).
+The branch point adenosine position (`bp_offset`) is reported relative to the 3' splice site, derived from the PWM's defined reference position (biological position 0 in the matrix). U12-type branch points cluster tightly at -10 to -15 nt from the 3'SS (median -13), while U2-type branch points are more dispersed (-20 to -35 nt) ([Pineda & Bradley 2018](https://doi.org/10.1101/gad.312058.118)).
 
 The scan also computes a **BPS confidence score** (`bp_scan_confidence`): log2(best_score / mean_score) across all scan positions. This measures how sharply the best match stands out from background — high values indicate a well-defined motif (U12-like), low values indicate a flat landscape (U2-like).
 
