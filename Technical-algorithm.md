@@ -86,21 +86,37 @@ Default scoring windows relative to splice sites:
 
 **Non-overlapping regions:** The branch point search window is clamped at the 3'SS scoring boundary to prevent feature overlap. For a 100 bp intron, the BP search region covers positions 45–93 and the 3'SS covers 94–100.
 
+### PWM Selection
+
+For each intron, the terminal dinucleotides (e.g. GT-AG, AT-AC, GC-AG) determine which PWM subtype is used. Both the U12 and U2 PWMs are selected to match the intron's dinucleotide class:
+
+- A **GT-AG** intron is scored with U12 GT-AG and U2 GT-AG matrices
+- An **AT-AC** intron is scored with U12 AT-AC and U2 AT-AC matrices
+- A **GC-AG** intron is scored with U12 GT-AG (fallback) and U2 GC-AG matrices
+
+When the U2 model lacks a direct match for the dinucleotide class (e.g. some rare boundary types), it falls back to the GT-AG U2 PWM and masks the terminal dinucleotide positions to prevent the mismatch from dominating the score.
+
 ### Log-Odds Ratio Calculation
 
-For each region, the raw score is a log-odds ratio:
+For each region, the raw score is a log-odds ratio computed by scoring the **same sequence** with both the U12 and U2 PWMs:
 
-$$\text{LLR} = \sum_{i=1}^{n} \log\left(\frac{P(b_i | \text{U12 matrix})}{P(b_i | \text{U2 matrix})}\right)$$
+$$\text{LLR} = \log_2\left(\frac{\prod_{i} P(b_i | \text{U12 matrix})}{\prod_{i} P(b_i | \text{U2 matrix})}\right)$$
 
 Where:
 - $b_i$ is the nucleotide at position $i$
+- The product is taken over all positions in the scoring window
 - Higher positive values favor U12-type
 - Higher negative values favor U2-type
 - Zero means equally likely under both models
 
+For the **5'SS and 3'SS regions**, the scoring window is fixed (see table above) and the log-ratio is computed directly.
+
 ### Branch Point Selection
 
-The branch point region is scanned with a 12-bp sliding window using the U12 BPS PWM. The position with the highest raw U12 probability is selected, then scored with both the U12 and U2 BPS PWMs at that same position to compute the log-ratio.
+For the **branch point region**, position selection and scoring are separate steps:
+
+1. **Position selection**: The search window is scanned with a sliding window using the **U12 BPS PWM only**. The position with the highest raw U12 probability product is selected as the putative branch point.
+2. **Log-ratio scoring**: The **same sequence** at the selected position is then scored with both the U12 and U2 BPS PWMs, and the log-ratio is computed. This ensures the ratio compares both models at the same location.
 
 The branch point adenosine position (`bp_offset`) is reported relative to the 3' splice site, derived from the PWM's defined reference position (biological position 0 in the matrix). U12 branch points cluster tightly at -10 to -15 (median -13), while U2 branch points are more dispersed (-20 to -35).
 
