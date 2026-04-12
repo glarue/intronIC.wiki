@@ -12,7 +12,7 @@ Intron sequences (**including any flanking exon sequence required for scoring**)
 
 **U12 reference set (472 introns):**
 - IPA-conserved gold standard: human U12-type introns with conservation evidence across multiple species via intron position analysis (IPA)
-- Branch point positions derived from CoLa-seq empirical data ([Luo et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37607807/))
+- Branch point positions derived from CoLa-seq empirical data ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))
 - Supersedes the previous 387-intron set which drew from U12DB, SpliceRack, and retention studies
 
 **U2 reference set (30,155 introns):**
@@ -54,7 +54,7 @@ A unified JSON file containing all position-weight matrices (PWMs) for scoring i
 **Included matrices (v2.2.0):**
 - U12-type AT-AC and GT-AG: 5' splice site, 3' splice site, and branch point
 - U2-type GT-AG, GC-AG, and AT-AC: 5' splice site, 3' splice site, and branch point
-- Branch point PWMs: 12 bp motifs (positions -9 to +2 relative to branch A) derived from CoLa-seq empirical branch point positions ([Luo et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37607807/))
+- Branch point PWMs: 12 bp motifs (positions -9 to +2 relative to branch A) derived from CoLa-seq empirical branch point positions ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))
 - Each BPS PWM includes a `reference_offset` field indicating the array index of the branch point adenosine (position 0)
 
 **JSON structure:**

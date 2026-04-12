@@ -233,7 +233,7 @@ When `--n-models > 1`, multiple SVMs are trained with different U2 subsamples:
 The default pretrained model (v2.2.0) was trained on:
 
 **Training data:**
-- 472 human U12-type introns from IPA-conserved gold standard with CoLa-seq empirical branch points (Luo et al. 2023)
+- 472 human U12-type introns from IPA-conserved gold standard with CoLa-seq empirical branch points ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))
 - 30,155 human U2-type introns (20,690 original + 9,465 IPA-conserved/hard-negative, deduplicated by sequence hash)
 
 **Training process:**
@@ -316,6 +316,8 @@ The `-p N` flag parallelizes PWM scoring:
 > Alioto TS. (2007) U12DB: a database of orthologous U12-type spliceosomal introns. *Nucleic Acids Research* 35:D110-D115. [doi:10.1093/nar/gkl842](https://doi.org/10.1093/nar/gkl842)
 
 **Branch point mapping:**
+> Zeng Y, Fair BJ, Zeng H, Krishnamohan A, Hou Y, Hall JM, Ruthenburg AJ, Li YI, Staley JP. (2022) Profiling lariat intermediates reveals genetic determinants of early and late co-transcriptional splicing. *Molecular Cell* 82(24):4681-4699. [doi:10.1016/j.molcel.2022.11.004](https://doi.org/10.1016/j.molcel.2022.11.004)
+
 > Mercer TR, et al. (2015) Genome-wide discovery of human splicing branchpoints. *Genome Research* 25:290-303. [doi:10.1101/gr.182477.114](https://doi.org/10.1101/gr.182477.114)
 
 > Pineda JMB, Bradley RK. (2018) Most human introns are recognized via multiple and tissue-specific branchpoints. *Genes & Development* 32(7-8):577-591. [doi:10.1101/gad.312058.118](https://doi.org/10.1101/gad.312058.118)
