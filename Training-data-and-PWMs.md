@@ -8,23 +8,19 @@ Default data files can be found in the `data` directory. They consist of the fol
 
 Intron sequences (**including any flanking exon sequence required for scoring**) used to establish classification boundaries. These should contain representative introns of both types for whatever species is being analyzed to produce the best results (although the default set should work well in many cases).
 
-#### Default reference sets
+#### Default reference sets (v2.2.0)
 
-The default reference sets include introns found to be conserved across one or more groupings of species:
+**U12 reference set (472 introns):**
+- IPA-conserved gold standard: human U12-type introns with conservation evidence across multiple species via intron position analysis (IPA)
+- Branch point positions derived from CoLa-seq empirical data ([Luo et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37607807/))
+- Supersedes the previous 387-intron set which drew from U12DB, SpliceRack, and retention studies
 
-**U2 reference set:**
-- Introns conserved between human, mouse, and zebrafish
-- Additionally conserved between human, macaque, and marmoset
-- Provides a robust U2-type baseline across vertebrates
+**U2 reference set (30,155 introns):**
+- 20,690 original: human U2 introns conserved across vertebrate species groups (human-mouse-zebrafish, human-macaque-marmoset)
+- 9,465 IPA-conserved: additional U2 introns with cross-species conservation evidence, providing broader diversity in the U2 tail distribution
+- 535 sequence-identical duplicates removed after merging (flanking sequences truncated to 50 bp for consistency)
 
-**U12 reference set:**
-- Human U12-type introns conserved in the above groups
-- Introns conserved between human, mouse, chicken, and hagfish
-- Conserved introns from [U12DB](http://genome.crg.es/datasets/u12/) ([Alioto 2007](https://doi.org/10.1093/nar/gkl842))
-- Conserved introns from [SpliceRack](http://katahdin.mssm.edu/splice/splice_matrix.cgi?database=spliceNew) ([Sheth et al. 2006](https://doi.org/10.1093/nar/gkj456))
-- Introns with evidence of retention due to U12-dependent spliceosome knockdown ([Madan et al. 2015](https://doi.org/10.1101/gad.259895.115); [Niemelä et al. 2014](https://doi.org/10.1093/nar/gku293))
-
-**Inclusion criteria:** Multiple independent sources of evidence were required for introns to be included in the U12-type training set. The identifiers for each intron follow either the naming convention used by intronIC or begin with the U12DB identifier. Each line ends with a tag indicating the source(s) of supporting evidence.
+**Inclusion criteria:** U12 introns require IPA conservation support. U2 introns are drawn from both the original conserved set and the IPA analysis to ensure adequate coverage of rare U2 sequence patterns that overlap with U12 feature space.
 
 #### Reference sequence formatting
 
@@ -55,10 +51,11 @@ U12DB,human-mouse-chicken-hagfish   6
 
 A unified JSON file containing all position-weight matrices (PWMs) for scoring intron splice site and branch point regions. This is the recommended format for v2.
 
-**Included matrices:**
+**Included matrices (v2.2.0):**
 - U12-type AT-AC and GT-AG: 5' splice site, 3' splice site, and branch point
-- U2-type GT-AG and GC-AG: 5' splice site and 3' splice site
-- U2-type branch point (derived from [Mercer et al. 2015](https://doi.org/10.1101/gr.182477.114))
+- U2-type GT-AG, GC-AG, and AT-AC: 5' splice site, 3' splice site, and branch point
+- Branch point PWMs: 12 bp motifs (positions -9 to +2 relative to branch A) derived from CoLa-seq empirical branch point positions ([Luo et al. 2023](https://pubmed.ncbi.nlm.nih.gov/37607807/))
+- Each BPS PWM includes a `reference_offset` field indicating the array index of the branch point adenosine (position 0)
 
 **JSON structure:**
 ```json

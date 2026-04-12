@@ -24,9 +24,9 @@ This page provides a detailed technical description of intronIC's algorithm, dat
    - Fit on reference data or adapt to experimental data
 
 4. **Stage 4: Classification**
-   - Feature augmentation (optional composite features)
-   - Linear SVM with balanced class weights
-   - Probability calibration via Platt scaling
+   - Feature augmentation (composite and sequence-derived features)
+   - RBF SVM ensemble with balanced class weights
+   - Probability calibration via isotonic regression
    - Output: $P(\text{U12-type})$ from 0–100%
 
 **Output:** `.meta.iic`, `.bed.iic`, `.introns.iic`, `.score_info.iic`, plots
@@ -81,8 +81,10 @@ Default scoring windows relative to splice sites:
 | Region | Start | End | Length | Description |
 |--------|-------|-----|--------|-------------|
 | 5' SS | -3 | +9 | 12 bp | Includes last 3 bp of upstream exon |
-| Branch point | -55 | -5 | 50 bp | Search window from 3'SS |
-| 3' SS | -6 | +4 | 10 bp | Includes first 4 bp of downstream exon |
+| Branch point | -55 | 3'SS boundary | ~49 bp | Search window, excludes 3'SS region |
+| 3' SS | -6 | +4 | 10 bp | Core acceptor only (excludes PPT) |
+
+**Non-overlapping regions:** The branch point search window is clamped at the 3'SS scoring boundary to prevent feature overlap. For a 100 bp intron, the BP search region covers positions 45–93 and the 3'SS covers 94–100.
 
 ### Log-Odds Ratio Calculation
 
@@ -98,7 +100,11 @@ Where:
 
 ### Branch Point Selection
 
-The branch point region is searched for the highest-scoring 7-mer matching the U12 branch point consensus (TCCTTAAC or similar). Multiple adenosine position variants are tested, and the highest-scoring position is selected.
+The branch point region is scanned with a 12-bp sliding window using the U12 BPS PWM. The position with the highest raw U12 probability is selected, then scored with both the U12 and U2 BPS PWMs at that same position to compute the log-ratio.
+
+The branch point adenosine position (`bp_offset`) is reported relative to the 3' splice site, derived from the PWM's defined reference position (biological position 0 in the matrix). U12 branch points cluster tightly at -10 to -15 (median -13), while U2 branch points are more dispersed (-20 to -35).
+
+The scan also computes a **BPS confidence score** (`bp_scan_confidence`): log2(best_score / mean_score) across all scan positions. This measures how sharply the best match stands out from background — high values indicate a well-defined motif (U12-like), low values indicate a flat landscape (U2-like).
 
 ---
 
@@ -143,36 +149,56 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 
 ### Feature Space
 
+The default model uses 8 features (8D):
+
 **Base features (3D):**
-- `five_z_score`: 5' splice site z-score
-- `bp_z_score`: Branch point z-score  
-- `three_z_score`: 3' splice site z-score
+- `s5z`: 5' splice site z-score
+- `BPz`: Branch point z-score
+- `s3z`: 3' splice site z-score (core acceptor, -6 to +3)
 
-**Augmented features (optional, 7D default):**
-- `min_all`: $\min(z_{5'}, z_{\text{BP}}, z_{3'})$ — Requires ALL signals strong
-- `absdiff_5_bp`: $|z_{5'} - z_{\text{BP}}|$ — Penalizes 5′/BP imbalance
-- `absdiff_5_3`: $|z_{5'} - z_{3'}|$ — Penalizes 5′/3′ imbalance
-- `absdiff_bp_3`: $|z_{\text{BP}} - z_{3'}|$ — Penalizes BP/3′ imbalance
+**Composite feature (1D):**
+- `support2`: second-largest of max(0, s5z), max(0, BPz), max(0, s3z) — encodes "at least two of the three scoring regions positively support U12." Zero when only one site is positive, directly targeting the one-end-strong false positive pattern.
 
-The augmented features help the linear SVM reject "one-end-strong" false positives—U2-type introns with one unusually U12-like signal.
+**Extra features (4D):**
+- `bp_offset`: branch point adenosine distance from 3'SS (negative integer). U12 introns cluster at -10 to -15; U2 at -20 to -35.
+- `ppt_t_weighted`: T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) over a fixed 20 nt window immediately upstream of the 3'SS scoring boundary. Measures PPT presence; higher values indicate U2-like pyrimidine tracts.
+- `ppt_longest_run`: longest uninterrupted C/T run in the same 20 nt window.
+- `bp_scan_confidence`: log2(best/mean) of U12 PWM scores across all positions in the BP search window. Measures BPS motif sharpness; U12 introns have sharp peaks (~5.2), U2 introns have flatter landscapes (~5.0).
 
-### Linear SVM
+**Linear coefficient reference** (from a parallel 8D linear model, for interpretability):
 
-intronIC uses a linear support vector machine (sklearn's `LinearSVC`):
+| Feature | Coefficient | Importance | Interpretation |
+|---------|------------|------------|----------------|
+| s5z | +2.97 | 57.0% | Strong donor → U12 |
+| bp_offset | +0.64 | 12.3% | Closer BP → U12 |
+| BPz | +0.45 | 8.5% | Strong BP motif → U12 |
+| support2 | +0.39 | 7.4% | Distributed support → U12 |
+| s3z | -0.35 | 6.8% | See note below |
+| bp_scan_confidence | +0.22 | 4.2% | Sharper BPS peak → U12 |
+| ppt_t_weighted | -0.11 | 2.1% | More pyrimidine → U2 |
+| ppt_longest_run | -0.08 | 1.6% | Longer PPT runs → U2 |
 
-- **Kernel**: Linear (interpretable coefficients)
+*Note: the s3z negative coefficient reflects that the core 3'SS AG acceptor does not strongly discriminate U12 from U2 in a linear model. The RBF kernel handles this more appropriately through its nonlinear boundary.*
+
+### RBF SVM
+
+The default model uses an RBF (radial basis function) kernel SVM (sklearn's `SVC`):
+
+- **Kernel**: RBF (nonlinear boundary, can learn local patterns)
+- **Hyperparameters**: C=65.88, gamma=0.01 (optimized via grid search)
 - **Class weights**: Balanced to handle ~0.5% U12 prevalence
-- **Regularization**: L1 or L2 penalty (selected via cross-validation), C optimized via grid search
-- **Convergence**: max_iter=50,000, tol=1e-4
+- **Support vectors**: ~28-31 per ensemble model
+
+The RBF kernel allows the classifier to learn curved boundaries — for example, requiring both strong donor AND strong BP for confident U12 calls, rather than allowing one to compensate for the other as a linear model would.
 
 ### Probability Calibration
 
 The raw SVM outputs decision distances (signed distance from hyperplane). These are converted to probabilities using sklearn's `CalibratedClassifierCV`. During training, both **sigmoid** (Platt scaling) and **isotonic** calibration are evaluated via cross-validation, and the method with lower log-loss is selected.
 
-- **Sigmoid (Platt scaling)**: Fits a logistic function with 2 parameters—assumes sigmoid-shaped relationship between decision function and probability
-- **Isotonic**: Non-parametric monotonically increasing step function—more flexible, typically selected when sufficient training data is available
+- **Sigmoid (Platt scaling)**: Fits a logistic function with 2 parameters — more conservative probability estimates, fewer borderline calls
+- **Isotonic**: Non-parametric monotonically increasing step function — more flexible, typically selected when sufficient training data is available
 
-The default pretrained model uses **sigmoid** calibration.
+The default pretrained model uses **isotonic** calibration.
 
 ### Ensemble Training
 
@@ -186,23 +212,23 @@ When `--n-models > 1`, multiple SVMs are trained with different U2 subsamples:
 
 ## Training the Default Model
 
-The default pretrained model was trained on:
+The default pretrained model (v2.2.0) was trained on:
 
 **Training data:**
-- ~400 conserved human U12-type introns (multiple evidence sources)
-- ~20,000 conserved human U2-type introns
+- 472 human U12-type introns from IPA-conserved gold standard with CoLa-seq empirical branch points (Luo et al. 2023)
+- 30,155 human U2-type introns (20,690 original + 9,465 IPA-conserved/hard-negative, deduplicated by sequence hash)
 
 **Training process:**
-1. Score all reference introns with PWMs
+1. Score all reference introns with PWMs (12 bp BPS motifs derived from CoLa-seq data)
 2. Normalize using robust scaling (median/IQR)
-3. Optimize SVM hyperparameters via 5-fold cross-validation
-4. Train final model on all reference data
-5. Calibrate probabilities via cross-validation
+3. Optimize SVM hyperparameters (C, gamma, penalty, class weight multiplier) via iterative grid search with 7-fold cross-validation
+4. Train 15-model ensemble on all reference data with 80% U2 subsampling per model
+5. Calibrate probabilities via isotonic regression (selected over sigmoid by log-loss)
 
 **Evaluation:**
-- Nested cross-validation for unbiased performance estimates
-- Balanced accuracy, F1-score, and PR-AUC reported
-- Validated on held-out human introns and cross-species data
+- 7-fold nested cross-validation: mean F1 = 0.9947 ± 0.0065, PR-AUC = 0.9999 ± 0.0002
+- Validated across 13 species spanning vertebrates, arthropods, nematodes, plants, fungi, and protists
+- False positive assessment in U12-absent species: 0 confident calls in C. elegans, 1 in Ascaris suum
 
 ---
 

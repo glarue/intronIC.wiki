@@ -89,15 +89,17 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
 4. motif string (5', U12/U2 BPS, 3')
 5. BPS location in context of 3' end
-6. length (bp)
-7. parent transcript
-8. parent gene
-9. ordinal position in transcript
-10. total introns in transcript
-11. fractional position in transcript as a percentage of the coding length, e.g. 50.0 for an intron that interrupts the coding sequence between codons 15 and 16 out of 30.
-12. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
-13. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities significantly lower than the specified threshold)
-14. genomic feature used to define the intron (e.g. `cds`, `exon`)
+6. bp_offset — branch point adenosine position relative to 3'SS (e.g. -13)
+7. length (bp)
+8. parent transcript
+9. parent gene
+10. ordinal position in transcript
+11. total introns in transcript
+12. fractional position in transcript as a percentage of the coding length, e.g. 50.0 for an intron that interrupts the coding sequence between codons 15 and 16 out of 30.
+13. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
+14. binary classification made by the classifier (`u12` or `u2`), which may include introns of various probabilities within each class (i.e. introns labeled "u12" by the classifier may include introns with probabilities significantly lower than the specified threshold)
+15. genomic feature used to define the intron (e.g. `cds`, `exon`)
+16. attributes (tags indicating special conditions, e.g. `[n]` for noncanonical, `[c:N]` for boundary-corrected)
 
 #### `score_info.iic`
 
@@ -109,7 +111,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        9.999999999978911       99.9999
 
 1. intron label
 2. relative score (maximum precision); U2 <= 0 < U12
-3. SVM-assigned U12 probability score (0-100) (averaged across `N` SVM classifiers if `--n-models N`)
+3. SVM-assigned U12 probability score (0-100) (averaged across ensemble models)
 4. 5′ sequence used for scoring
 5. 5′ log-ratio score
 6. 5′ z-score
@@ -120,7 +122,23 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        9.999999999978911       99.9999
 11. 3' sequence used for scoring
 12. 3' log-ratio score
 13. 3' z-score
-14. distance from hyperplane, e.g. the raw classifier output prior to scikit-learn's implementation of [Platt scaling](https://en.wikipedia.org/wiki/Platt_scaling) to convert distances to probabilities.
+14. min(5'z, BPz) composite feature
+15. min(5'z, 3'z) composite feature
+16. max(5'z, BPz) composite feature
+17. max(5'z, 3'z) composite feature
+18. distance from hyperplane (raw classifier output prior to probability calibration)
+19. bp_offset — branch point adenosine position relative to 3'SS (negative integer, e.g. -13)
+20. ppt_ct — C+T fraction at positions -14 to -7 (legacy PPT metric)
+21. ppt_raw — PWM log-ratio for PPT region
+22. core_3'_raw — PWM log-ratio for core 3'SS only
+23. fit_u12 — summed log2(P_U12) across all three regions
+24. fit_u2 — summed log2(P_U2) across all three regions
+25. fit_u12_5' — log2(P_U12) for 5'SS region
+26. fit_u12_bp — log2(P_U12) for BP region
+27. fit_u12_3' — log2(P_U12) for 3'SS region
+28. min_fit_bp_3 — min(fit_u12_bp, fit_u12_3')
+29. ppt_longest_run — longest uninterrupted C/T run in 20 nt window near 3'SS
+30. ppt_t_weighted — T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) in same window
 
 ---
 
