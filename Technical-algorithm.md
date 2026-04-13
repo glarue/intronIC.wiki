@@ -250,6 +250,39 @@ The default pretrained model (v2.2.0) was trained on:
 
 ---
 
+## Species-Level Cluster Validation
+
+After classification, intronIC performs a cluster validation step to assess whether the confident U12-type calls form a genuine population distinct from U2-type introns.
+
+### Valley depth metric
+
+The algorithm projects all intron scores onto the 1D axis connecting the U2 centroid to the U12 centroid in 5'z × BPz space, then estimates the density along this axis using kernel density estimation (KDE). A **valley depth** is computed as the proportional drop in density between the U2 and U12 clusters:
+
+$$\text{valley\_depth} = 1 - \frac{\text{density\_min\_in\_gap}}{\min(\text{density\_U2\_side}, \text{density\_U12\_side})}$$
+
+Values range from 0 (no separation) to 1 (complete separation). To ensure robustness, the density is evaluated at multiple KDE bandwidths (0.5× to 5× Silverman's rule) and the **median depth** across bandwidths is reported. This prevents both over-smoothing (which hides real valleys) and under-smoothing (which creates spurious valleys from noise).
+
+A valley depth > 0.3 is considered evidence of bimodal separation. The metric is reported in the log output along with `centroid_σ` (the distance between U12 and U2 centroids in U2 standard deviation units).
+
+### Interpretation
+
+| Valley depth | Interpretation | Example species |
+|-------------|----------------|-----------------|
+| > 0.9 | Strong bimodal separation — genuine U12-type population | *H. sapiens* (0.94), *D. melanogaster* (0.94), *Ixodes scapularis* (0.93) |
+| 0.5–0.9 | Moderate separation — likely real but smaller U12-type population | *Acanthamoeba castellanii* (0.59), *Varroa jacobsoni* (0.75) |
+| < 0.3 | No valley — U12-type calls do not form a distinct cluster | *C. elegans* (0.00), *Ascaris suum* (0.00) |
+
+When no valley is detected, intronIC emits a warning:
+
+```
+⚠ No density valley detected (depth=0.000): U12-type intron calls may not form a
+distinct cluster. Consider reviewing calls with caution.
+```
+
+This does not prevent classification — individual intron scores are still valid — but signals that the species may lack a distinct U12-type intron population.
+
+---
+
 ## Species-Specific Considerations
 
 ### GC Content Effects
