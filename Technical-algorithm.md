@@ -261,14 +261,16 @@ Species with different GC content than human may show shifted score distribution
 
 ### U12-Absent Lineages
 
-For species thought to lack U12-type introns (*C. elegans*, many fungi):
+The default model performs well even in species thought to lack U12-type introns — for example, *C. elegans* produces zero confident false positive U12-type calls with default settings. In most cases, no special configuration is needed.
+
+For users who want additional stringency, a reduced prior can be applied:
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species \
          --normalizer-mode human --species-prior 1e-6
 ```
 
-The reduced prior shifts probability thresholds to minimize false positives.
+The reduced prior shifts probability thresholds to further minimize false positives, but this is unlikely to be necessary for most species.
 
 ### Cross-Species Performance
 
