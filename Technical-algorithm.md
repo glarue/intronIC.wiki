@@ -266,11 +266,11 @@ A valley depth > 0.3 is considered evidence of bimodal separation. The metric is
 
 ### Interpretation
 
-| Valley depth | Interpretation | Example species |
-|-------------|----------------|-----------------|
-| > 0.9 | Strong bimodal separation — genuine U12-type population | *H. sapiens* (0.94), *D. melanogaster* (0.94), *Ixodes scapularis* (0.93) |
-| 0.5–0.9 | Moderate separation — likely real but smaller U12-type population | *Acanthamoeba castellanii* (0.59), *Varroa jacobsoni* (0.75) |
-| < 0.3 | No valley — U12-type calls do not form a distinct cluster | *C. elegans* (0.00), *Ascaris suum* (0.00) |
+| Valley depth | Interpretation | Example species (depth; n confident U12-type) |
+|-------------|----------------|-----------------------------------------------|
+| > 0.9 | Strong bimodal separation — genuine U12-type population | *H. sapiens* (0.94; n=741), *D. melanogaster* (0.94; n=18), *I. scapularis* (0.93; n=416) |
+| 0.5–0.9 | Moderate separation — likely real but smaller U12-type population | *A. castellanii* (0.59; n=13), *V. jacobsoni* (0.75; n=5) |
+| < 0.3 | No valley — U12-type calls do not form a distinct cluster | *C. elegans* (0.00; n=0), *A. suum* (0.00; n=1) |
 
 When no valley is detected, intronIC emits a warning:
 
