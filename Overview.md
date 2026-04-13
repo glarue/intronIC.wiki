@@ -26,7 +26,7 @@ Eukaryotic pre-mRNA splicing is catalyzed by two distinct spliceosomes:
 - Uses U11, U12, U4atac, U6atac, U5 snRNPs
 - Branch point consensus: highly conserved TCCTTAAC motif, typically 10-15 nt from 3'SS (median ~13 nt)
 
-Despite their rarity, U12-type introns are functionally important and evolutionarily conserved across most eukaryotic lineages. Their loss has been documented in several lineages including *C. elegans*, certain fungi, and some protists ([Alioto 2007](https://doi.org/10.1093/nar/gkl842); [Moyer et al. 2020](https://doi.org/10.1093/nar/gkaa464)).
+Despite their rarity, U12-type introns are functionally important and evolutionarily conserved across most eukaryotic lineages. Their loss has been documented in several lineages including *C. elegans*, certain fungi, and some protists ([Alioto 2007](https://doi.org/10.1093/nar/gkl842); [Larue & Roy 2023](https://doi.org/10.1093/nar/gkad797)).
 
 ### Classification basics
 
