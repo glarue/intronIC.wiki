@@ -17,8 +17,6 @@ Intron sequences (**including any flanking exon sequence required for scoring**)
 **U2 reference set (30,155 introns):**
 - 20,690 original: human U2 introns conserved across vertebrate species groups (human-mouse-zebrafish, human-macaque-marmoset)
 - 9,465 IPA-conserved: additional U2 introns with cross-species conservation evidence, providing broader diversity in the U2 tail distribution
-- 535 sequence-identical duplicates removed after merging (flanking sequences truncated to 50 bp for consistency)
-
 **Inclusion criteria:** U12-type introns require IPA conservation support. U2-type introns are drawn from both the original conserved set and the IPA analysis to ensure adequate coverage of rare U2-type sequence patterns that overlap with U12-type feature space.
 
 #### Reference sequence formatting
