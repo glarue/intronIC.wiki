@@ -76,13 +76,13 @@ Each subtype has PWMs for all three regions (5' splice site, branch point, 3' sp
 
 ### Scoring Regions
 
-Default scoring windows relative to splice sites:
+Default scoring windows:
 
-| Region | Start | End | Length | Description |
-|--------|-------|-----|--------|-------------|
-| 5' SS | -3 | +9 | 12 bp | Includes last 3 bp of upstream exon |
-| Branch point | -55 | -5 (clamped at 3'SS boundary) | up to 50 bp | Search window, clamped to exclude 3'SS region |
-| 3' SS | -6 | +4 | 10 bp | Core acceptor only (excludes PPT) |
+| Region | Relative to | Start | End | Length | Description |
+|--------|-------------|-------|-----|--------|-------------|
+| 5' SS | Intron 5' end | -3 | +9 | 12 bp | Includes last 3 bp of upstream exon |
+| Branch point | Intron 3' end | -55 | -5 (clamped at 3'SS boundary) | up to 50 bp | Search window, clamped to exclude 3'SS region |
+| 3' SS | Intron 3' end | -6 | +4 | 10 bp | Core acceptor only (excludes PPT) |
 
 **Non-overlapping regions:** The branch point search window is clamped at the 3'SS scoring boundary to prevent feature overlap. For a 100 bp intron, the BP search region covers positions 45–93 and the 3'SS covers 94–100.
 
