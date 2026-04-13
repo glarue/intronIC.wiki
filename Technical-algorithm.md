@@ -301,7 +301,7 @@ Dramatically reduced memory:
 ### Parallelization
 
 The `-p N` flag parallelizes PWM scoring:
-- Scoring is CPU-bound and embarrassingly parallel
+- Scoring is CPU-bound and parallelizes efficiently
 - Linear speedup up to ~8-16 cores
 - Diminishing returns beyond that
 
