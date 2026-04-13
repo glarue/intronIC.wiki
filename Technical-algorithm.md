@@ -246,7 +246,7 @@ The default pretrained model (v2.2.0) was trained on:
 **Evaluation:**
 - 7-fold nested cross-validation: mean F1 = 0.9947 ± 0.0065, PR-AUC = 0.9999 ± 0.0002
 - Validated across 13 species spanning vertebrates, arthropods, nematodes, plants, fungi, and protists
-- False positive assessment in U12-absent species: 0 confident calls in C. elegans, 1 in Ascaris suum
+- False positive assessment in species thought to lack U12-type introns: 0 confident calls in *C. elegans*, 1 in *Ascaris suum*
 
 ---
 
@@ -261,7 +261,7 @@ Species with different GC content than human may show shifted score distribution
 
 ### U12-Absent Lineages
 
-For species known to lack U12-type introns (C. elegans, many fungi):
+For species thought to lack U12-type introns (*C. elegans*, many fungi):
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species \
@@ -313,9 +313,13 @@ The `-p N` flag parallelizes PWM scoring:
 > Moyer DC, Larue GE, Hershberger CE, Roy SW, Padgett RA. (2020) Comprehensive database and evolutionary dynamics of U12-type introns. *Nucleic Acids Research* 48(13):7066–7078. [doi:10.1093/nar/gkaa464](https://doi.org/10.1093/nar/gkaa464)
 
 **U12-type intron databases:**
+> Moyer DC, Larue GE, Hershberger CE, Roy SW, Padgett RA. (2020) Comprehensive database and evolutionary dynamics of U12-type introns. *Nucleic Acids Research* 48(13):7066-7078. [doi:10.1093/nar/gkaa464](https://doi.org/10.1093/nar/gkaa464)
+
 > Alioto TS. (2007) U12DB: a database of orthologous U12-type spliceosomal introns. *Nucleic Acids Research* 35:D110-D115. [doi:10.1093/nar/gkl842](https://doi.org/10.1093/nar/gkl842)
 
-**Branch point mapping:**
+**Branch point mapping and spliceosome profiling:**
+> Burke JE, Longhurst AD, Merkurjev D, Sales-Lee J, Rao B, Moresco JJ, Yates JR III, Li JJ, Madhani HD. (2018) Spliceosome profiling visualizes operations of a dynamic RNP at nucleotide resolution. *Cell* 173(4):1014-1030.e17. [doi:10.1016/j.cell.2018.03.020](https://doi.org/10.1016/j.cell.2018.03.020)
+
 > Zeng Y, Fair BJ, Zeng H, Krishnamohan A, Hou Y, Hall JM, Ruthenburg AJ, Li YI, Staley JP. (2022) Profiling lariat intermediates reveals genetic determinants of early and late co-transcriptional splicing. *Molecular Cell* 82(24):4681-4699. [doi:10.1016/j.molcel.2022.11.004](https://doi.org/10.1016/j.molcel.2022.11.004)
 
 > Mercer TR, et al. (2015) Genome-wide discovery of human splicing branchpoints. *Genome Research* 25:290-303. [doi:10.1101/gr.182477.114](https://doi.org/10.1101/gr.182477.114)
