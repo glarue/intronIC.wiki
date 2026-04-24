@@ -1,6 +1,6 @@
 # Overview
 
-`intronIC` is a modular tool for intron extraction and U12/U2 classification. It has two primary uses:
+`intronIC` is a modular tool for intron extraction and U12-type/U2-type classification. It has two primary uses:
 
 1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a 42-model RBF SVM ensemble trained on 6 sequence-derived features.
 2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract`).
@@ -57,7 +57,7 @@ intronIC uses a five-stage pipeline:
    - **Branch point**: Search window -55 to -5 from 3'SS
    - **3' splice site (acceptor)**: -6 to +4 relative to intron end
 
-2. **Background Correction** — Blend species-specific nucleotide frequencies into U2 denominator PWMs to correct composition bias (see [Technical Details](Technical-algorithm#species-specific-background-correction))
+2. **Background Correction** — Blend species-specific nucleotide frequencies into U2-type denominator PWMs to correct composition bias (see [Technical Details](Technical-algorithm#species-specific-background-correction))
 
 3. **Normalization** — Convert raw scores to z-scores using robust scaling (median/IQR)
 
@@ -77,7 +77,7 @@ Importantly, by default `intronIC` _only processes introns with unique coordinat
 
 At a high level, `intronIC` works by aggregating all of the CDS/exon sequences under their parent transcripts and/or genes based on the parent-child relationships given by the last column in the annotation file. `CDS` features are used preferentially, as they allow intron phase to be determined, but `exon` features are also used in cases where they define unique introns (unless run with `-f cds`).
 
-Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices and classify them using a pretrained SVM model (trained on curated human U2/U12 reference data). The output includes intron sequences, metadata, and classification information. For specialized use cases, users can also train custom models using the `train` subcommand.
+Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices and classify them using a pretrained SVM model (trained on curated human U2-type/U12-type reference data). The output includes intron sequences, metadata, and classification information. For specialized use cases, users can also train custom models using the `train` subcommand.
 
 ### Basic usage
 
@@ -100,7 +100,7 @@ intronIC v2 includes several advanced capabilities:
 - **YAML configuration files** for managing complex parameter sets (see [Example usage](Example-usage#using-configuration-files))
 - **Pretrained models** with adaptive normalization for cross-species classification
 - **Bayesian score adjustment** for species-level false positive suppression
-- **Species-specific U2 background correction** for cross-species composition bias
+- **Species-specific U2-type background correction** for cross-species composition bias
 - **Ensemble training** with cross-validation for robust model building (`--n-models`)
 - **Parallel processing** for improved performance (`-p`)
 - **Streaming mode** (enabled by default) for ~85% memory reduction on large genomes

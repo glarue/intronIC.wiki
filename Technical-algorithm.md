@@ -77,7 +77,7 @@ Position weight matrices (PWMs) capture the probability of observing each nucleo
 - **U12-type**: AT-AC and GT-AG subtypes
 - **U2-type**: GT-AG, GC-AG, and AT-AC subtypes
 
-Each subtype has PWMs for all three regions (5' splice site, branch point, 3' splice site). The U2 AT-AC PWMs prevent inflated log-ratio scores when scoring AT-AC introns, where the U2 fallback to GT-AG matrices would produce artificially low U2 scores at the dinucleotide positions.
+Each subtype has PWMs for all three regions (5' splice site, branch point, 3' splice site). The U2-type AT-AC PWMs prevent inflated log-ratio scores when scoring AT-AC introns, where the U2-type fallback to GT-AG matrices would produce artificially low U2-type scores at the dinucleotide positions.
 
 ### Scoring Regions
 
@@ -93,17 +93,17 @@ Default scoring windows:
 
 ### PWM Selection
 
-For each intron, the terminal dinucleotides (e.g. GT-AG, AT-AC, GC-AG) determine which PWM subtype is used. Both the U12 and U2 PWMs are selected to match the intron's dinucleotide class:
+For each intron, the terminal dinucleotides (e.g. GT-AG, AT-AC, GC-AG) determine which PWM subtype is used. Both the U12-type and U2-type PWMs are selected to match the intron's dinucleotide class:
 
-- A **GT-AG** intron is scored with U12 GT-AG and U2 GT-AG matrices
-- An **AT-AC** intron is scored with U12 AT-AC and U2 AT-AC matrices
-- A **GC-AG** intron is scored with U12 GT-AG (fallback) and U2 GC-AG matrices
+- A **GT-AG** intron is scored with U12-type GT-AG and U2-type GT-AG matrices
+- An **AT-AC** intron is scored with U12-type AT-AC and U2-type AT-AC matrices
+- A **GC-AG** intron is scored with U12-type GT-AG (fallback) and U2-type GC-AG matrices
 
-When either model lacks a direct match for the dinucleotide class (e.g. GC-AG introns use U12 GT-AG as a fallback, rare boundary types fall back to GT-AG for both models), the fallback PWM's terminal dinucleotide positions are masked so that the score reflects the surrounding motif context rather than a dinucleotide mismatch penalty.
+When either model lacks a direct match for the dinucleotide class (e.g. GC-AG introns use U12-type GT-AG as a fallback, rare boundary types fall back to GT-AG for both models), the fallback PWM's terminal dinucleotide positions are masked so that the score reflects the surrounding motif context rather than a dinucleotide mismatch penalty.
 
 ### Log-Odds Ratio Calculation
 
-For each region, the raw score is a log-odds ratio computed by scoring the **same sequence** with both the U12 and U2 PWMs:
+For each region, the raw score is a log-odds ratio computed by scoring the **same sequence** with both the U12-type and U2-type PWMs:
 
 $$\text{LLR} = \log_2\left(\frac{\prod_{i} P(b_i | \text{U12 matrix})}{\prod_{i} P(b_i | \text{U2 matrix})}\right)$$
 
@@ -120,8 +120,8 @@ For the **5'SS and 3'SS regions**, the scoring window is fixed (see table above)
 
 For the **branch point region**, position selection and scoring are separate steps:
 
-1. **Position selection**: The search window is scanned with a sliding window using the **U12 BPS PWM only**. The position with the highest raw U12 probability product is selected as the putative branch point.
-2. **Log-ratio scoring**: The **same sequence** at the selected position is then scored with both the U12 and U2 BPS PWMs, and the log-ratio is computed. This ensures the ratio compares both models at the same location.
+1. **Position selection**: The search window is scanned with a sliding window using the **U12-type BPS PWM only**. The position with the highest raw U12-type probability product is selected as the putative branch point.
+2. **Log-ratio scoring**: The **same sequence** at the selected position is then scored with both the U12-type and U2-type BPS PWMs, and the log-ratio is computed. This ensures the ratio compares both models at the same location.
 
 The branch point adenosine position (`bp_offset`) is reported relative to the 3' splice site, derived from the PWM's defined reference position (biological position 0 in the matrix). U12-type branch points cluster tightly at -10 to -15 nt from the 3'SS (median -13), while U2-type branch points are more dispersed (-20 to -35 nt) ([Pineda & Bradley 2018](https://doi.org/10.1101/gad.312058.118)).
 
@@ -131,11 +131,11 @@ The scan also computes a **BPS confidence score** (`bp_scan_confidence`): log2(b
 
 ## Species-Specific Background Correction
 
-Before normalization, intronIC optionally corrects the U2 denominator PWMs using the species' own nucleotide composition. This addresses a systematic bias: species with different GC content than human (the training species) can produce shifted z-score distributions, inflating or deflating log-odds ratios.
+Before normalization, intronIC optionally corrects the U2-type denominator PWMs using the species' own nucleotide composition. This addresses a systematic bias: species with different GC content than human (the training species) can produce shifted z-score distributions, inflating or deflating log-odds ratios.
 
 ### Method
 
-The correction blends empirical per-position nucleotide frequencies from the target species' intron pool into the U2 PWMs:
+The correction blends empirical per-position nucleotide frequencies from the target species' intron pool into the U2-type PWMs:
 
 $$\text{PWM}_{\text{corrected}} = w \cdot \text{PWM}_{\text{empirical}} + (1 - w) \cdot \text{PWM}_{\text{human}}$$
 
@@ -145,7 +145,7 @@ $$w = \frac{n_{\text{subtype}}}{n_{\text{subtype}} + n_0}$$
 
 Where $n_{\text{subtype}}$ is the number of introns with that terminal dinucleotide and $n_0$ is a shrinkage parameter (default 1000). Rare subtypes (e.g., AT-AC with few hundred introns) naturally stay close to the human prior. Common subtypes (e.g., GT-AG with 200k+ introns) shift toward the species' empirical distribution.
 
-Only the U2 denominator PWMs are modified. The U12 numerator PWMs remain fixed, preserving the signal that defines U12-type introns.
+Only the U2-type denominator PWMs are modified. The U12-type numerator PWMs remain fixed, preserving the signal that defines U12-type introns.
 
 ### Configuration
 
@@ -184,7 +184,7 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 - **Robust to outliers**: Median and IQR are resistant to extreme values
 - **Centered**: Distribution centered around 0 for each feature
 - **Comparable scales**: All three regions have similar variance after scaling
-- **Minimal U12 contamination**: Rare U12s (~0.5%) don't significantly affect robust statistics
+- **Minimal U12-type contamination**: Rare U12-type introns (~0.5% of all introns) do not significantly affect robust statistics
 
 **Note:** A second normalization step (sklearn `StandardScaler`) is applied inside the classification pipeline to the full augmented feature vector (base z-scores + composite features + extra features). This ensures all features have zero mean and unit variance before SVM classification.
 
@@ -192,7 +192,7 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 
 | Mode | Description | Use Case |
 |------|-------------|----------|
-| `human` | Use scales from training (human) data | U12-absent species, cross-species |
+| `human` | Use scales from training (human) data | species lacking U12-type introns, cross-species |
 | `adaptive` | Refit scales on experimental data | Species with different GC content |
 | `auto` | Use human if available in model | Default behavior |
 
@@ -212,11 +212,11 @@ The default model uses 6 features (6D):
 - `s3z`: 3' splice site z-score (core acceptor, -6 to +3)
 
 **Composite feature (1D):**
-- `support2`: second-largest of max(0, s5z), max(0, BPz), max(0, s3z) — encodes "at least two scoring regions positively support U12." Zero when only one site is positive.
+- `support2`: second-largest of max(0, s5z), max(0, BPz), max(0, s3z) — encodes "at least two scoring regions positively support U12-type classification." Zero when only one site is positive.
 
 **Extra features (2D):**
 - `bp_offset`: branch point adenosine distance from 3'SS (negative integer). U12-type introns cluster at -10 to -15; U2-type at -20 to -35.
-- `bp_scan_confidence`: log2(best/mean) of U12 PWM scores across all BP scan positions. Measures motif sharpness; U12-type introns produce sharper peaks than U2-type.
+- `bp_scan_confidence`: log2(best/mean) of U12-type PWM scores across all BP scan positions. Measures motif sharpness; U12-type introns produce sharper peaks than U2-type.
 
 ### RBF SVM
 
@@ -224,9 +224,9 @@ The default model uses an RBF (radial basis function) kernel SVM (sklearn's `SVC
 
 - **Kernel**: RBF (nonlinear boundary, can learn local patterns)
 - **Hyperparameters**: C=35.11, gamma=0.01 (optimized via iterative grid search)
-- **Class weights**: Balanced to handle ~0.5% U12 prevalence
+- **Class weights**: Balanced to handle ~0.5% U12-type intron prevalence
 
-The RBF kernel allows the classifier to learn curved boundaries — for example, requiring both strong donor AND strong BP for confident U12 calls, rather than allowing one to compensate for the other as a linear model would.
+The RBF kernel allows the classifier to learn curved boundaries — for example, requiring both strong donor AND strong BP for confident U12-type calls, rather than allowing one to compensate for the other as a linear model would.
 
 ### Probability Calibration
 
@@ -239,9 +239,9 @@ The default pretrained model uses **isotonic** calibration.
 
 ### Ensemble Training
 
-When `--n-models > 1`, multiple SVMs are trained with different U2 subsamples:
+When `--n-models > 1`, multiple SVMs are trained with different U2-type subsamples:
 
-The default model uses a 42-model ensemble. Each model sees all U12 references but a different random 75% subset of U2 references. Final predictions are the mean probability across all models. The standard deviation of per-model probabilities (`ensemble_sigma`) quantifies model agreement and feeds into the score adjustment step.
+The default model uses a 42-model ensemble. Each model sees all U12-type references but a different random 75% subset of U2-type references. Final predictions are the mean probability across all models. The standard deviation of per-model probabilities (`ensemble_sigma`) quantifies model agreement and feeds into the score adjustment step.
 
 ---
 
@@ -257,7 +257,7 @@ The default pretrained model (v2.3.0) was trained on:
 1. Score all reference introns with PWMs (12 bp BPS motifs derived from CoLa-seq data)
 2. Normalize using robust scaling (median/IQR)
 3. Optimize SVM hyperparameters (C, gamma, penalty, class weight multiplier) via iterative grid search with 7-fold cross-validation
-4. Train 42-model ensemble on all reference data with 75% U2 subsampling per model
+4. Train 42-model ensemble on all reference data with 75% U2-type subsampling per model
 5. Calibrate probabilities via isotonic regression (selected over sigmoid by log-loss)
 
 **Evaluation:**
@@ -273,13 +273,13 @@ After classification, intronIC performs a cluster validation step to assess whet
 
 ### Valley depth metric
 
-The algorithm projects all intron scores onto the 1D axis connecting the U2 centroid to the U12 centroid in 5'z × BPz space, then estimates the density along this axis using kernel density estimation (KDE). A **valley depth** is computed as the proportional drop in density between the U2 and U12 clusters:
+The algorithm projects all intron scores onto the 1D axis connecting the U2-type centroid to the U12-type centroid in 5'z × BPz space, then estimates the density along this axis using kernel density estimation (KDE). A **valley depth** is computed as the proportional drop in density between the U2-type and U12-type clusters:
 
 $$\text{valley\_depth} = 1 - \frac{\text{density\_min\_in\_gap}}{\min(\text{density\_U2\_side}, \text{density\_U12\_side})}$$
 
 Values range from 0 (no separation) to 1 (complete separation). To ensure robustness, the density is evaluated at multiple KDE bandwidths (0.5× to 5× Silverman's rule) and the **median depth** across bandwidths is reported. This prevents both over-smoothing (which hides real valleys) and under-smoothing (which creates spurious valleys from noise).
 
-A valley depth > 0.3 is considered evidence of bimodal separation. The metric is reported in the log output along with `centroid_σ` (the distance between U12 and U2 centroids in U2 standard deviation units).
+A valley depth > 0.3 is considered evidence of bimodal separation. The metric is reported in the log output along with `centroid_σ` (the distance between U12-type and U2-type centroids in U2-type standard deviation units).
 
 ### Interpretation
 
@@ -331,7 +331,7 @@ Where $d$ is valley depth, $m$ is the midpoint (default 0.3), $w$ is the transit
 | 0.30 | ~0.25 | Adjusted to ~98% |
 | 0.65+ | ~0.50 | No change |
 
-For species with strong U12 populations (valley > 0.5), the adjustment is negligible. For U12-absent species (valley near 0), even high SVM scores are discounted below the threshold.
+For species with strong U12-type intron populations (valley > 0.5), the adjustment is negligible. For species lacking U12-type introns (valley near 0), even high SVM scores are discounted below the threshold.
 
 ### Effect on output
 
@@ -368,7 +368,7 @@ Species with different GC content than human may show shifted score distribution
 
 The score adjustment automatically handles species lacking U12-type introns. When no valley is detected in the z-score distribution, the species prior drops to near-floor levels, discounting SVM probabilities below the confidence threshold. For example, *C. elegans* produces 1 confident call (vs. 4 without adjustment) and *Ascaris suum* produces 1 (vs. 7 without adjustment).
 
-No special configuration is needed for U12-absent species.
+No special configuration is needed for species lacking U12-type introns.
 
 ### Cross-Species Performance
 

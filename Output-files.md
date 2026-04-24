@@ -20,7 +20,7 @@ If putatively misannotated introns are found, `intronIC` will correct their coor
 
 _NOTE: this option is disabled by default; see command line arguments for details_
 
-Scoring information for putative U12s whose scores fell below the threshold after their boundaries were switched to GT-AG (as a check to avoid scoring non-canonical introns as U12-type by way of superficial similarities to U12-type motifs):
+Scoring information for putative U12-type introns whose scores fell below the threshold after their boundaries were switched to GT-AG (as a check to avoid scoring non-canonical introns as U12-type by way of superficial similarities to U12-type motifs):
 
 1. label
 2. initial score (with five and bp scores in parentheses), followed by reduced score after boundary switching
@@ -53,7 +53,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)      100.0   TTTCAGCTCAAATTCTCAAGAGCAA
 
 #### `bed.iic`
 
-A BED format file of intron coordinates with U12 probabilty scores and labels:
+A BED format file of intron coordinates with U12-type probability scores and labels:
 
 ```
 NC_000023.11      97247840        97348115        HomSap-gene-DIAPH2@rna-NM_006729.5_23(26);9.999% 99.99999999997891    +
@@ -78,14 +78,14 @@ A FASTA file of the PWMs used, including those built from the experimental datas
 
 #### `meta.iic`
 
-A hodgepodge of other data about each intron (ordered by increasing U12 score):
+Additional metadata for each intron (ordered by increasing U12-type score):
 
 ```
 HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA...TGTTCCTTAACA/ATGTTCCTTAAC...GCTAC|AGC  TGATTGATTGCCTTTAAAAGGTACTGTTGAGCCA[TGTTCCTTAACA]AAAAGCTAC    100276  rna-NM_006729.5 gene-DIAPH2     23      26      86.025  0       u12     cds
 ```
 
 1. label
-2. relative score based upon score threshold (U2 <= 0 < U12)
+2. relative score based upon score threshold (U2-type <= 0 < U12-type)
 3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
 4. motif string (5', U12/U2 BPS, 3')
 5. BPS location in context of 3' end
@@ -106,8 +106,8 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 Various scoring information (in order of increasing score). The file includes column headers by default. The 32 tab-separated columns are:
 
 1. intron label
-2. relative score (maximum precision); U2 <= 0 < U12
-3. SVM-assigned U12 probability score (0-100) (averaged across ensemble models)
+2. relative score (maximum precision); U2-type <= 0 < U12-type
+3. SVM-assigned U12-type probability score (0-100) (averaged across ensemble models)
 4. 5′ sequence used for scoring
 5. 5′ log-ratio score
 6. 5′ z-score
@@ -135,8 +135,8 @@ Various scoring information (in order of increasing score). The file includes co
 28. min_fit_bp_3 — min(fit_u12_bp, fit_u12_3')
 29. ppt_longest_run — longest uninterrupted C/T run in 20 nt window near 3'SS
 30. ppt_t_weighted — T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) in same window
-31. adjusted_score — post-adjustment U12 probability (0-100) incorporating species-level valley prior and ensemble agreement penalty (see [Technical Details](Technical-algorithm#score-adjustment))
-32. ensemble_sigma — standard deviation of per-model U12 probabilities across the 42-model ensemble (0-100 scale); low values indicate model consensus
+31. adjusted_score — post-adjustment U12-type probability (0-100) incorporating species-level valley prior and ensemble agreement penalty (see [Technical Details](Technical-algorithm#score-adjustment))
+32. ensemble_sigma — standard deviation of per-model U12-type probabilities across the 42-model ensemble (0-100 scale); low values indicate model consensus
 
 ---
 
@@ -167,7 +167,7 @@ The adjusted score modifies the raw SVM probability using two independent signal
 
 2. **Ensemble sigma** — Per-intron disagreement across the 42-model ensemble. High sigma penalizes the score; low sigma (model consensus) leaves it unchanged.
 
-For species with strong U12 populations (human, Drosophila), the adjustment has negligible effect. For ambiguous species (low valley depth), it suppresses false positives without altering the binary classification label.
+For species with strong U12-type intron populations (human, Drosophila), the adjustment has negligible effect. For ambiguous species (low valley depth), it suppresses false positives without altering the binary classification label.
 
 See [Technical Details](Technical-algorithm#score-adjustment) for the formula and parameter documentation.
 
