@@ -8,7 +8,7 @@ Default data files can be found in the `data` directory. They consist of the fol
 
 Intron sequences (**including any flanking exon sequence required for scoring**) used to establish classification boundaries. These should contain representative introns of both types for whatever species is being analyzed to produce the best results (although the default set should work well in many cases).
 
-#### Default reference sets (v2.2.0)
+#### Default reference sets (v2.3.0)
 
 **U12 reference set (472 introns):**
 - Superset of the original 387-intron set (which drew from U12DB, SpliceRack, and retention studies), plus 85 additional introns with cross-species conservation evidence via intron position analysis (IPA)
@@ -48,7 +48,7 @@ U12DB,human-mouse-chicken-hagfish   6
 
 A unified JSON file containing all position-weight matrices (PWMs) for scoring intron splice site and branch point regions. This is the recommended format for v2.
 
-**Included matrices (v2.2.0):**
+**Included matrices (v2.3.0):**
 - U12-type AT-AC and GT-AG: 5' splice site, 3' splice site, and branch point
 - U2-type GT-AG, GC-AG, and AT-AC: 5' splice site, 3' splice site, and branch point
 - Branch point PWMs: 12 bp motifs (positions -9 to +2 relative to branch A) derived from CoLa-seq empirical branch point positions ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))

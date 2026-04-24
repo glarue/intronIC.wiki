@@ -2,7 +2,7 @@
 
 # intronIC (intron <ins>I</ins>nterrogator and <ins>C</ins>lassifier)
 
-**Version 2.2** — RBF SVM classifier with expanded feature set
+**Version 2.3** — RBF SVM classifier with Bayesian score adjustment
 
 `intronIC` is a bioinformatics tool for extracting and classifying intron sequences as **U12-type (minor)** or **U2-type (major)** using a support vector machine trained on position-weight matrix scores.
 
@@ -10,7 +10,9 @@
 
 ## Key Features
 
-- **8D RBF SVM classifier** with probability scores (0-100%)
+- **6D RBF SVM classifier** with 42-model ensemble and probability scores (0-100%)
+- **Bayesian score adjustment** combining species-level valley prior with per-intron ensemble agreement
+- **Species-specific background correction** for cross-species composition bias
 - **Pretrained models** for immediate cross-species analysis
 - **Streaming mode** for ~85% memory reduction on large genomes
 - **Parallel processing** for improved performance

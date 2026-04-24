@@ -2,7 +2,7 @@
 
 `intronIC` is a modular tool for intron extraction and U12/U2 classification. It has two primary uses:
 
-1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using an RBF SVM trained on 8 sequence-derived features.
+1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a 42-model RBF SVM ensemble trained on 6 sequence-derived features.
 2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract`).
 
 intronIC supports multiple input modes:
@@ -30,11 +30,11 @@ Despite their rarity, U12-type introns are functionally important and evolutiona
 
 ### Classification basics
 
-By default, introns with probability scores >90% are classified as U12-type (which means a relative score >0). This score threshold is likely to be conservative for most species, which hopefully means relatively few false-positives but possibly some number of false-negatives.
+intronIC assigns each intron a binary classification (`u12` or `u2`) based on the raw SVM decision boundary, and an **adjusted probability score** (0-100%) that incorporates species-level population evidence and per-intron ensemble agreement. Introns with adjusted scores above the threshold (default 95%) are considered high-confidence U12-type calls. The `rel_score` column in the output equals `adjusted_score - threshold`, so positive values indicate confident U12-type calls.
 
-One useful sanity check can be to examine the `plot.scatter.iic.png` and `plot.hex.iic.png` figures by eye to see whether there is clear separation between putative intron types.
+One useful sanity check is to examine the `plot.scatter.iic.png` and `plot.hex.iic.png` figures for clear separation between putative intron types.
 
-For example, here is the score scatter plot for introns in human (each point is an intron, and the x and y axes are the z-scores for the 5'SS and BPS motifs, respectively), with introns classified as U12-type at a probability >90% in green:
+For example, here is the score scatter plot for introns in human (each point is an intron, and the x and y axes are the z-scores for the 5'SS and BPS motifs, respectively), with introns classified as U12-type at probability >95% in green:
 
 <p align="center">
   <img src="images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
@@ -50,18 +50,20 @@ The _C. elegans_ plot highlights the presence of a handful of spuriously U12-lik
 
 ### Classification method
 
-intronIC uses a three-stage pipeline for intron classification:
+intronIC uses a five-stage pipeline:
 
-1. **PWM Scoring** — Apply position-weight matrices to three key regions to calculate log-odds ratios:
+1. **PWM Scoring** — Score three key regions against position-weight matrices:
    - **5' splice site (donor)**: -3 to +9 relative to intron start
    - **Branch point**: Search window -55 to -5 from 3'SS
    - **3' splice site (acceptor)**: -6 to +4 relative to intron end
 
-2. **Normalization** — Convert raw scores to z-scores using robust scaling (median/IQR). See [Technical Details](Technical-algorithm) for details.
+2. **Background Correction** — Blend species-specific nucleotide frequencies into U2 denominator PWMs to correct composition bias (see [Technical Details](Technical-algorithm#species-specific-background-correction))
 
-3. **Feature Engineering** — Compute composite features (multi-site corroboration, BP position, PPT metrics, BPS motif sharpness)
+3. **Normalization** — Convert raw scores to z-scores using robust scaling (median/IQR)
 
-4. **SVM Classification** — RBF SVM ensemble with balanced class weights outputs probability scores (0-100%)
+4. **SVM Classification** — 42-model RBF SVM ensemble on 6 features (3 z-scores + support2 + bp_offset + bp_scan_confidence) outputs probability scores (0-100%)
+
+5. **Score Adjustment** — Adjust probabilities using species-level valley prior and per-intron ensemble agreement (see [Technical Details](Technical-algorithm#score-adjustment))
 
 For more details on the algorithm, including normalization, feature augmentation, and the pretrained model architecture, see the [Technical Details](Technical-algorithm) page.
 
@@ -97,7 +99,8 @@ intronIC v2 includes several advanced capabilities:
 
 - **YAML configuration files** for managing complex parameter sets (see [Example usage](Example-usage#using-configuration-files))
 - **Pretrained models** with adaptive normalization for cross-species classification
-- **Species-specific prior adjustment** for U12-absent or U12-poor lineages (`--species-prior`)
+- **Bayesian score adjustment** for species-level false positive suppression
+- **Species-specific U2 background correction** for cross-species composition bias
 - **Ensemble training** with cross-validation for robust model building (`--n-models`)
 - **Parallel processing** for improved performance (`-p`)
 - **Streaming mode** (enabled by default) for ~85% memory reduction on large genomes

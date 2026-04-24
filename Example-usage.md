@@ -73,7 +73,7 @@ GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
   Working directory: /home/glarue/code/intronIC/run_tests/hsapiens
   Run name: homo_sapiens.cds
   Input mode: annotation
-  Classification threshold: 90.0%
+  Classification threshold: 95.0%
   Output directory: /home/glarue/code/intronIC/run_tests/hsapiens
   Genome: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.fna.gz
   Annotation: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.gff.gz
@@ -81,7 +81,7 @@ GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
 
 ℹ Streaming mode: processing per-contig
 ℹ Loading pretrained model from /home/glarue/code/intronIC/pretrained.sigmoid.model.pkl
-Loaded ensemble with 16 models
+Loaded ensemble with 42 models
 Extracted frozen scaler from model normalizer
 ℹ Loading PWM matrices
 ℹ Indexing annotation: GCF_000001405.40_GRCh38.p14_genomic.gff.gz
@@ -108,7 +108,7 @@ Intron Filtering Summary:
 └────────────────────────────┴────────────┴────────────┘
 
 
-Classification Results (threshold: 90.0%):
+Classification Results (threshold: 95.0%):
 ┌──────────────────────┬───────────┬────────────┐
 │ Type                 │ Count     │ Percentage │
 ├──────────────────────┼───────────┼────────────┤
@@ -144,15 +144,19 @@ Example configuration:
 
 ```yaml
 scoring:
-  threshold: 90.0
+  threshold: 95.0
   exclude_noncanonical: false
+
+  score_adjustment:
+    enabled: true
 
 extraction:
   flank_length: 100
   feature_type: both
 
 training:
-  n_models: 15
+  ensemble:
+    n_models: 42
   eval_mode: nested_cv
 
 performance:

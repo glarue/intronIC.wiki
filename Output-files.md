@@ -103,7 +103,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 
 #### `score_info.iic`
 
-Various scoring information (in order of increasing score). The file includes column headers by default. The 30 tab-separated columns are:
+Various scoring information (in order of increasing score). The file includes column headers by default. The 32 tab-separated columns are:
 
 1. intron label
 2. relative score (maximum precision); U2 <= 0 < U12
@@ -135,6 +135,8 @@ Various scoring information (in order of increasing score). The file includes co
 28. min_fit_bp_3 — min(fit_u12_bp, fit_u12_3')
 29. ppt_longest_run — longest uninterrupted C/T run in 20 nt window near 3'SS
 30. ppt_t_weighted — T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) in same window
+31. adjusted_score — post-adjustment U12 probability (0-100) incorporating species-level valley prior and ensemble agreement penalty (see [Technical Details](Technical-algorithm#score-adjustment))
+32. ensemble_sigma — standard deviation of per-model U12 probabilities across the 42-model ensemble (0-100 scale); low values indicate model consensus
 
 ---
 
@@ -146,19 +148,28 @@ The primary classification score representing the probability that an intron is 
 
 | Score Range | Interpretation |
 |-------------|----------------|
-| >90 | High confidence U12-type (default threshold) |
+| >95 | High confidence U12-type (default threshold) |
 | 50-90 | Intermediate confidence |
 | <50 | More likely U2-type |
 | <10 | High confidence U2-type |
 
 ### Relative Score
 
-`relative_score = svm_score - threshold`
+`relative_score = adjusted_score - threshold`
 
-This makes filtering easier:
-- **Positive values** (>0): Above threshold → classified as U12-type
-- **Negative values** (<0): Below threshold → classified as U2-type
-- **Magnitude**: Distance from the decision boundary
+Positive values indicate the intron exceeds the high-confidence threshold; negative values fall below it. The magnitude measures distance from the threshold. Note that the binary `type_id` (U12/U2) is set by the raw SVM decision boundary and does not depend on the threshold.
+
+### Adjusted Score
+
+The adjusted score modifies the raw SVM probability using two independent signals:
+
+1. **Valley prior** — Species-level population evidence from 2D kernel density estimation on 5'SS and BPS z-scores. Species with a clear bimodal separation (deep valley) retain near-original probabilities. Species with weak or no separation have probabilities discounted toward the prior floor.
+
+2. **Ensemble sigma** — Per-intron disagreement across the 42-model ensemble. High sigma penalizes the score; low sigma (model consensus) leaves it unchanged.
+
+For species with strong U12 populations (human, Drosophila), the adjustment has negligible effect. For ambiguous species (low valley depth), it suppresses false positives without altering the binary classification label.
+
+See [Technical Details](Technical-algorithm#score-adjustment) for the formula and parameter documentation.
 
 ### Raw vs Z-Scores
 
@@ -178,7 +189,7 @@ See [Technical Details](Technical-algorithm) for information on the normalizatio
 awk '($2!="NA" && $2>0)' species.meta.iic
 
 # From bed.iic (using SVM score)
-awk '$5 > 90' species.bed.iic
+awk '$5 > 95' species.bed.iic
 
 # Count total U12-type introns
 awk '($2!="NA" && $2>0)' species.meta.iic | wc -l

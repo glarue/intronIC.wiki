@@ -24,10 +24,15 @@ This page provides a detailed technical description of intronIC's algorithm, dat
    - Fit on reference data or adapt to experimental data
 
 4. **Stage 4: Classification**
-   - Feature augmentation (composite and sequence-derived features)
-   - RBF SVM ensemble with balanced class weights
+   - 6D feature vector: 3 z-scores + support2 + bp_offset + bp_scan_confidence
+   - 42-model RBF SVM ensemble with balanced class weights
    - Probability calibration via isotonic regression
-   - Output: $P(\text{U12-type})$ from 0–100%
+   - Output: per-intron $P(\text{U12-type})$ and ensemble $\sigma$
+
+5. **Stage 5: Score Adjustment**
+   - Species-level valley prior from 2D KDE bimodality (5'z, BPz)
+   - Per-intron ensemble disagreement penalty
+   - Adjusted probability → threshold (default 95%)
 
 **Output:** `.meta.iic`, `.bed.iic`, `.introns.iic`, `.score_info.iic`, plots
 
@@ -124,6 +129,38 @@ The scan also computes a **BPS confidence score** (`bp_scan_confidence`): log2(b
 
 ---
 
+## Species-Specific Background Correction
+
+Before normalization, intronIC optionally corrects the U2 denominator PWMs using the species' own nucleotide composition. This addresses a systematic bias: species with different GC content than human (the training species) can produce shifted z-score distributions, inflating or deflating log-odds ratios.
+
+### Method
+
+The correction blends empirical per-position nucleotide frequencies from the target species' intron pool into the U2 PWMs:
+
+$$\text{PWM}_{\text{corrected}} = w \cdot \text{PWM}_{\text{empirical}} + (1 - w) \cdot \text{PWM}_{\text{human}}$$
+
+The blending weight is computed per dinucleotide subtype (GT-AG, GC-AG, AT-AC):
+
+$$w = \frac{n_{\text{subtype}}}{n_{\text{subtype}} + n_0}$$
+
+Where $n_{\text{subtype}}$ is the number of introns with that terminal dinucleotide and $n_0$ is a shrinkage parameter (default 1000). Rare subtypes (e.g., AT-AC with few hundred introns) naturally stay close to the human prior. Common subtypes (e.g., GT-AG with 200k+ introns) shift toward the species' empirical distribution.
+
+Only the U2 denominator PWMs are modified. The U12 numerator PWMs remain fixed, preserving the signal that defines U12-type introns.
+
+### Configuration
+
+Background correction is enabled by default. The key parameter is `n0` (Bayesian shrinkage strength). The model's internal scaler is fitted on BG-corrected z-scores during training, so classification runs should use the same `n0` value (default 1000) for consistency.
+
+```yaml
+scoring:
+  species_background:
+    enabled: true
+    n0: 1000          # Shrinkage strength
+    min_introns: 500  # Skip correction below this count
+```
+
+---
+
 ## Stage 3: Normalization
 
 ### Why Normalize?
@@ -167,7 +204,7 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 
 ### Feature Space
 
-The default model uses 8 features (8D):
+The default model uses 6 features (6D):
 
 **Base features (3D):**
 - `s5z`: 5' splice site z-score
@@ -175,37 +212,19 @@ The default model uses 8 features (8D):
 - `s3z`: 3' splice site z-score (core acceptor, -6 to +3)
 
 **Composite feature (1D):**
-- `support2`: second-largest of max(0, s5z), max(0, BPz), max(0, s3z) — encodes "at least two of the three scoring regions positively support U12." Zero when only one site is positive, directly targeting the one-end-strong false positive pattern.
+- `support2`: second-largest of max(0, s5z), max(0, BPz), max(0, s3z) — encodes "at least two scoring regions positively support U12." Zero when only one site is positive.
 
-**Extra features (4D):**
-- `bp_offset`: branch point adenosine distance from 3'SS (negative integer). U12-type introns cluster at -10 to -15; U2-type introns at -20 to -35.
-- `ppt_t_weighted`: T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) over a fixed 20 nt window immediately upstream of the 3'SS scoring boundary. Measures PPT presence; higher values indicate U2-like pyrimidine tracts.
-- `ppt_longest_run`: longest uninterrupted C/T run in the same 20 nt window.
-- `bp_scan_confidence`: log2(best/mean) of U12 PWM scores across all positions in the BP search window. Measures BPS motif sharpness; U12-type introns have sharper peaks than U2-type introns in the human reference training data.
-
-**Linear coefficient reference** (from a parallel 8D linear model, for interpretability):
-
-| Feature | Coefficient | Importance | Interpretation |
-|---------|------------|------------|----------------|
-| s5z | +2.97 | 57.0% | Strong donor → U12 |
-| bp_offset | +0.64 | 12.3% | Closer BP → U12 |
-| BPz | +0.45 | 8.5% | Strong BP motif → U12 |
-| support2 | +0.39 | 7.4% | Distributed support → U12 |
-| s3z | -0.35 | 6.8% | See note below |
-| bp_scan_confidence | +0.22 | 4.2% | Sharper BPS peak → U12 |
-| ppt_t_weighted | -0.11 | 2.1% | More pyrimidine → U2 |
-| ppt_longest_run | -0.08 | 1.6% | Longer PPT runs → U2 |
-
-*Note: the s3z negative coefficient reflects that the core 3'SS AG acceptor does not strongly discriminate U12 from U2 in a linear model. The RBF kernel handles this more appropriately through its nonlinear boundary.*
+**Extra features (2D):**
+- `bp_offset`: branch point adenosine distance from 3'SS (negative integer). U12-type introns cluster at -10 to -15; U2-type at -20 to -35.
+- `bp_scan_confidence`: log2(best/mean) of U12 PWM scores across all BP scan positions. Measures motif sharpness; U12-type introns produce sharper peaks than U2-type.
 
 ### RBF SVM
 
 The default model uses an RBF (radial basis function) kernel SVM (sklearn's `SVC`):
 
 - **Kernel**: RBF (nonlinear boundary, can learn local patterns)
-- **Hyperparameters**: C=65.88, gamma=0.01 (optimized via grid search)
+- **Hyperparameters**: C=35.11, gamma=0.01 (optimized via iterative grid search)
 - **Class weights**: Balanced to handle ~0.5% U12 prevalence
-- **Support vectors**: ~28-31 per ensemble model
 
 The RBF kernel allows the classifier to learn curved boundaries — for example, requiring both strong donor AND strong BP for confident U12 calls, rather than allowing one to compensate for the other as a linear model would.
 
@@ -222,15 +241,13 @@ The default pretrained model uses **isotonic** calibration.
 
 When `--n-models > 1`, multiple SVMs are trained with different U2 subsamples:
 
-1. Each model sees all U12 references but a different 80% of U2 references
-2. Predictions are averaged across models
-3. Reduces variance and improves robustness
+The default model uses a 42-model ensemble. Each model sees all U12 references but a different random 75% subset of U2 references. Final predictions are the mean probability across all models. The standard deviation of per-model probabilities (`ensemble_sigma`) quantifies model agreement and feeds into the score adjustment step.
 
 ---
 
 ## Training the Default Model
 
-The default pretrained model (v2.2.0) was trained on:
+The default pretrained model (v2.3.0) was trained on:
 
 **Training data:**
 - 472 human U12-type introns from IPA-conserved gold standard with CoLa-seq empirical branch points ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))
@@ -240,7 +257,7 @@ The default pretrained model (v2.2.0) was trained on:
 1. Score all reference introns with PWMs (12 bp BPS motifs derived from CoLa-seq data)
 2. Normalize using robust scaling (median/IQR)
 3. Optimize SVM hyperparameters (C, gamma, penalty, class weight multiplier) via iterative grid search with 7-fold cross-validation
-4. Train 15-model ensemble on all reference data with 80% U2 subsampling per model
+4. Train 42-model ensemble on all reference data with 75% U2 subsampling per model
 5. Calibrate probabilities via isotonic regression (selected over sigmoid by log-loss)
 
 **Evaluation:**
@@ -283,6 +300,61 @@ This does not prevent classification — individual intron scores are still vali
 
 ---
 
+## Score Adjustment
+
+After classification, intronIC adjusts the raw SVM probabilities to incorporate two independent signals: species-level population evidence and per-intron model agreement.
+
+### Formula
+
+The adjustment operates in log-odds space:
+
+$$\text{logit}(p_{\text{adj}}) = \text{logit}(p_{\text{svm}}) + \log\left(\frac{\pi_{\text{species}}}{0.5}\right) - k_\sigma \cdot \sigma$$
+
+Where:
+- $p_{\text{svm}}$: raw ensemble mean probability (isotonic-calibrated)
+- $\pi_{\text{species}}$: species-level prior from valley depth
+- $\sigma$: ensemble standard deviation (std of per-model probabilities)
+- $k_\sigma = 3.0$: disagreement penalty coefficient
+
+### Valley-to-prior mapping
+
+The species prior is derived from valley depth via a sigmoid:
+
+$$\pi_{\text{species}} = \pi_{\text{floor}} + \frac{0.5 - \pi_{\text{floor}}}{1 + \exp\left(-\frac{4.394}{w} \cdot (d - m)\right)}$$
+
+Where $d$ is valley depth, $m$ is the midpoint (default 0.3), $w$ is the transition width (default 0.25), and $\pi_{\text{floor}}$ is the minimum prior (default 0.001).
+
+| Valley depth | Prior ($\pi$) | Effect on a 99% SVM score |
+|---|---|---|
+| 0.0 | 0.001 | Adjusted to ~9% |
+| 0.15 | ~0.03 | Adjusted to ~75% |
+| 0.30 | ~0.25 | Adjusted to ~98% |
+| 0.65+ | ~0.50 | No change |
+
+For species with strong U12 populations (valley > 0.5), the adjustment is negligible. For U12-absent species (valley near 0), even high SVM scores are discounted below the threshold.
+
+### Effect on output
+
+- `adjusted_score` in `score_info.iic`: the post-adjustment probability
+- `rel_score` in `meta.iic` and `score_info.iic`: `adjusted_score - threshold`
+- `type_id` (U12/U2): unchanged — still set by the raw SVM decision boundary
+- `svm_score` in `score_info.iic`: unchanged — still the raw ensemble mean
+
+### Configuration
+
+```yaml
+scoring:
+  threshold: 95.0
+  score_adjustment:
+    enabled: true
+    valley_midpoint: 0.3
+    transition_width: 0.25
+    prior_floor: 0.001
+    k_sigma: 3.0
+```
+
+---
+
 ## Species-Specific Considerations
 
 ### GC Content Effects
@@ -294,16 +366,9 @@ Species with different GC content than human may show shifted score distribution
 
 ### U12-Absent Lineages
 
-The default model performs well even in species thought to lack U12-type introns — for example, *C. elegans* produces zero confident false positive U12-type calls with default settings. In most cases, no special configuration is needed.
+The score adjustment automatically handles species lacking U12-type introns. When no valley is detected in the z-score distribution, the species prior drops to near-floor levels, discounting SVM probabilities below the confidence threshold. For example, *C. elegans* produces 1 confident call (vs. 4 without adjustment) and *Ascaris suum* produces 1 (vs. 7 without adjustment).
 
-For users who want additional stringency, a reduced prior can be applied:
-
-```bash
-intronIC -g genome.fa -a annotation.gff -n species \
-         --normalizer-mode human --species-prior 1e-6
-```
-
-The reduced prior shifts probability thresholds to further minimize false positives, but this is unlikely to be necessary for most species.
+No special configuration is needed for U12-absent species.
 
 ### Cross-Species Performance
 
