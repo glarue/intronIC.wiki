@@ -32,7 +32,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 5. **Stage 5: Score Adjustment**
    - Species-level valley prior from 2D KDE bimodality (5'z, BPz)
    - Per-intron ensemble disagreement penalty
-   - Adjusted probability → threshold (default 95%)
+   - Adjusted probability → threshold (default 90%)
 
 **Output:** `.meta.iic`, `.bed.iic`, `.introns.iic`, `.score_info.iic`, plots
 
@@ -223,7 +223,7 @@ The default model uses 6 features (6D):
 The default model uses an RBF (radial basis function) kernel SVM (sklearn's `SVC`):
 
 - **Kernel**: RBF (nonlinear boundary, can learn local patterns)
-- **Hyperparameters**: C=35.11, gamma=0.01 (optimized via iterative grid search)
+- **Hyperparameters**: C = 200, γ = 0.001 (v2.4 default; previously C = 35.11, γ = 0.01 in v2.3); selected via joint grid search on the multispecies training corpus
 - **Class weights**: Balanced to handle ~0.5% U12-type intron prevalence
 
 The RBF kernel allows the classifier to learn curved boundaries — for example, requiring both strong donor AND strong BP for confident U12-type calls, rather than allowing one to compensate for the other as a linear model would.
@@ -241,29 +241,33 @@ The default pretrained model uses **isotonic** calibration.
 
 When `--n-models > 1`, multiple SVMs are trained with different U2-type subsamples:
 
-The default model uses a 42-model ensemble. Each model sees all U12-type references but a different random 75% subset of U2-type references. Final predictions are the mean probability across all models. The standard deviation of per-model probabilities (`ensemble_sigma`) quantifies model agreement and feeds into the score adjustment step.
+The default v2.4 model uses a **126-model ensemble** built from 3 independent random seeds × 42 sub-models per seed. Each sub-model sees all U12-type references but a different random 75% subset of U2-type references. Final predictions are the mean probability across all sub-models, and the standard deviation across them (`ensemble_sigma`) quantifies model agreement and feeds into the score adjustment step. (The v2.3 default used a single-seed 42-model ensemble.)
 
 ---
 
 ## Training the Default Model
 
-The default pretrained model (v2.3.0) was trained on:
+As of intronIC v2.4 the default pretrained model is the **v3 multispecies SVM ensemble**, replacing the human-only model used through v2.3. The PWMs and the score-adjustment layer are unchanged; the difference is purely in what reference data the SVM was trained on.
 
 **Training data:**
-- 472 human U12-type introns from IPA-conserved gold standard with CoLa-seq empirical branch points ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))
-- 30,155 human U2-type introns (20,690 original + 9,465 IPA-conserved/hard-negative, deduplicated by sequence hash)
+- 41,333 introns drawn from 97 species across 14 broad evolutionary clades (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others)
+- 10,003 U12-type positives + 31,330 U2-type and hard-negative records
+- Per-intron labels are assigned by **comparative genomic analysis**: each intron's classification is supported by orthology evidence from multiple species, rather than a single reference annotation
+- Branch point positions are derived from CoLa-seq empirical data ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)); all PWMs are unchanged from v2.3
 
 **Training process:**
-1. Score all reference introns with PWMs (12 bp BPS motifs derived from CoLa-seq data)
-2. Normalize using robust scaling (median/IQR)
-3. Optimize SVM hyperparameters (C, gamma, penalty, class weight multiplier) via iterative grid search with 7-fold cross-validation
-4. Train 42-model ensemble on all reference data with 75% U2-type subsampling per model
+1. For each species, score all introns through the standard intronIC PWM pipeline (12 bp BPS motifs)
+2. Normalize using robust scaling per-species (median/IQR), preserving cross-species composition differences
+3. Tune hyperparameters via 100-configuration joint grid search (C × γ × U2-subsample fraction); final values are C = 200, γ = 0.001, easy_fraction = 0.75
+4. Train 3 random seeds × 42 sub-models = **126-model ensemble**; each sub-model sees a 75% subsample of U2-type negatives plus all U12-type positives
 5. Calibrate probabilities via isotonic regression (selected over sigmoid by log-loss)
 
 **Evaluation:**
-- 7-fold nested cross-validation: mean F1 = 0.9947 ± 0.0065, PR-AUC = 0.9999 ± 0.0002
-- Validated across 13 species spanning vertebrates, arthropods, nematodes, plants, fungi, and protists
-- False positive assessment in species thought to lack U12-type introns: 0 confident calls in *C. elegans*, 1 in *Ascaris suum*
+- Held-out test set (5 species): F1 = 1.000 (precision = 1.000, recall = 1.000), vs. 0.9975 for the v2.3 default
+- 10-fold leave-clade-out cross-validation: every clade F1 ≥ 0.98
+- False positive rate on 6 species lacking U12-type introns (*P. tetraurelia*, *Y. lipolytica*, *C. muris*, *A. suum*, *C. elegans*, *T. thermophila*): 12 confident calls across ~330,000 scored introns at threshold 90, vs. 26 with the v2.3 default — roughly half
+
+The v2.3 default model remains accessible by passing `--model <path-to-v2.3-bundle>`. Streaming mode (`--streaming`, the default) supports both bundle formats: v2.3 bundles use their saved frozen scaler; v3 bundles trigger a lightweight per-contig pre-pass that fits a fresh adaptive `RobustScaler` before classification.
 
 ---
 
@@ -275,9 +279,9 @@ After classification, intronIC performs a cluster validation step to assess whet
 
 The algorithm projects all intron scores onto the 1D axis connecting the U2-type centroid to the U12-type centroid in 5'z × BPz space, then estimates the density along this axis using kernel density estimation (KDE). A **valley depth** is computed as the proportional drop in density between the U2-type and U12-type clusters:
 
-$$\text{valley\_depth} = 1 - \frac{\text{density\_min\_in\_gap}}{\min(\text{density\_U2\_side}, \text{density\_U12\_side})}$$
+$$\text{valley depth} = 1 - \frac{\rho_{\min}}{\min(\rho_{U2},\, \rho_{U12})}$$
 
-Values range from 0 (no separation) to 1 (complete separation). To ensure robustness, the density is evaluated at multiple KDE bandwidths (0.5× to 5× Silverman's rule) and the **median depth** across bandwidths is reported. This prevents both over-smoothing (which hides real valleys) and under-smoothing (which creates spurious valleys from noise).
+where $\rho_{U2}$ and $\rho_{U12}$ are the kernel density values at the U2-type and U12-type peaks along the centroid axis, and $\rho_{\min}$ is the minimum density value in the gap between them. Values range from 0 (no separation) to 1 (complete separation). To ensure robustness, the density is evaluated at multiple KDE bandwidths (0.5× to 5× Silverman's rule) and the **median depth** across bandwidths is reported. This prevents both over-smoothing (which hides real valleys) and under-smoothing (which creates spurious valleys from noise).
 
 A valley depth > 0.3 is considered evidence of bimodal separation. The metric is reported in the log output along with `centroid_σ` (the distance between U12-type and U2-type centroids in U2-type standard deviation units).
 
@@ -344,7 +348,7 @@ For species with strong U12-type intron populations (valley > 0.5), the adjustme
 
 ```yaml
 scoring:
-  threshold: 95.0
+  threshold: 90.0
   score_adjustment:
     enabled: true
     valley_midpoint: 0.3

@@ -2,6 +2,8 @@
 
 Default data files can be found in the `data` directory. They consist of the following:
 
+> **v2.4 default model.** As of v2.4, the bundled default model (`default_pretrained.model.pkl`) is the **v3 multispecies SVM ensemble**, trained on 41,333 introns drawn from 97 species across 14 evolutionary clades, with intron-type labels assigned by comparative genomic analysis across orthologs. PWMs themselves are unchanged from v2.3 (12 bp BPS motifs derived from CoLa-seq data — see below). The reference intron sequences described in this page were used to train the v2.3 default model and remain useful for users training a custom model with `intronIC train`. See [Technical algorithm — Training the Default Model](Technical-algorithm#training-the-default-model) for the v2.4 corpus details.
+
 ## Reference intron sequences
 
 ### `[u2, u12]_reference.introns.iic[.gz]`

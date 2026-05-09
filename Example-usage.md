@@ -73,7 +73,7 @@ GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
   Working directory: /home/glarue/code/intronIC/run_tests/hsapiens
   Run name: homo_sapiens.cds
   Input mode: annotation
-  Classification threshold: 95.0%
+  Classification threshold: 90.0%
   Output directory: /home/glarue/code/intronIC/run_tests/hsapiens
   Genome: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.fna.gz
   Annotation: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.gff.gz
@@ -108,7 +108,7 @@ Intron Filtering Summary:
 └────────────────────────────┴────────────┴────────────┘
 
 
-Classification Results (threshold: 95.0%):
+Classification Results (threshold: 90.0%):
 ┌──────────────────────┬───────────┬────────────┐
 │ Type                 │ Count     │ Percentage │
 ├──────────────────────┼───────────┼────────────┤
@@ -144,7 +144,7 @@ Example configuration:
 
 ```yaml
 scoring:
-  threshold: 95.0
+  threshold: 90.0
   exclude_noncanonical: false
 
   score_adjustment:

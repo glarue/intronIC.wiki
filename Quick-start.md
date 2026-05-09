@@ -118,7 +118,7 @@ Example configuration:
 
 ```yaml
 scoring:
-  threshold: 95.0
+  threshold: 90.0
   exclude_noncanonical: false
 
 extraction:
@@ -159,7 +159,7 @@ If you prefer to manually test with specific files:
 intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
 ```
 
-The various output files contain different information about each intron; information can be cross-referenced by using the intron label (usually the first column of the file). U12-type introns are those (by default) with adjusted probability scores >95%, or equivalently relative scores >0. For example, here is an example U12-type AT-AC intron from the `meta.iic` file:
+The various output files contain different information about each intron; information can be cross-referenced by using the intron label (usually the first column of the file). U12-type introns are those (by default) with adjusted probability scores >90%, or equivalently relative scores >0. For example, here is an example U12-type AT-AC intron from the `meta.iic` file:
 
 ```
 HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]     10.0    AT-AC   GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTTCCTTAAT...AATAC|TCC  CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCCAATAC     50719   ENST00000614285 ENSG00000141837 1       47      0.0     2       u12     cds     corrected

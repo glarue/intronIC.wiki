@@ -2,7 +2,7 @@
 
 `intronIC` is a modular tool for intron extraction and U12-type/U2-type classification. It has two primary uses:
 
-1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a 42-model RBF SVM ensemble trained on 6 sequence-derived features.
+1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a 126-model RBF SVM ensemble (v2.4 default) trained on 6 sequence-derived features.
 2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract`).
 
 intronIC supports multiple input modes:
@@ -30,11 +30,11 @@ Despite their rarity, U12-type introns are functionally important and evolutiona
 
 ### Classification basics
 
-intronIC assigns each intron a binary classification (`u12` or `u2`) based on the raw SVM decision boundary, and an **adjusted probability score** (0-100%) that incorporates species-level population evidence and per-intron ensemble agreement. Introns with adjusted scores above the threshold (default 95%) are considered high-confidence U12-type calls. The `rel_score` column in the output equals `adjusted_score - threshold`, so positive values indicate confident U12-type calls.
+intronIC assigns each intron a binary classification (`u12` or `u2`) based on the raw SVM decision boundary, and an **adjusted probability score** (0-100%) that incorporates species-level population evidence and per-intron ensemble agreement. Introns with adjusted scores above the threshold (default 90%) are considered high-confidence U12-type calls. The `rel_score` column in the output equals `adjusted_score - threshold`, so positive values indicate confident U12-type calls.
 
 One useful sanity check is to examine the `plot.scatter.iic.png` and `plot.hex.iic.png` figures for clear separation between putative intron types.
 
-For example, here is the score scatter plot for introns in human (each point is an intron, and the x and y axes are the z-scores for the 5'SS and BPS motifs, respectively), with introns classified as U12-type at probability >95% in green:
+For example, here is the score scatter plot for introns in human (each point is an intron, and the x and y axes are the z-scores for the 5'SS and BPS motifs, respectively), with introns classified as U12-type at probability >90% in green:
 
 <p align="center">
   <img src="images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
@@ -61,7 +61,7 @@ intronIC uses a five-stage pipeline:
 
 3. **Normalization** — Convert raw scores to z-scores using robust scaling (median/IQR)
 
-4. **SVM Classification** — 42-model RBF SVM ensemble on 6 features (3 z-scores + support2 + bp_offset + bp_scan_confidence) outputs probability scores (0-100%)
+4. **SVM Classification** — 126-model RBF SVM ensemble (3 random seeds × 42 sub-models) on 6 features (3 z-scores + support2 + bp_offset + bp_scan_confidence) outputs probability scores (0-100%)
 
 5. **Score Adjustment** — Adjust probabilities using species-level valley prior and per-intron ensemble agreement (see [Technical Details](Technical-algorithm#score-adjustment))
 
@@ -77,7 +77,7 @@ Importantly, by default `intronIC` _only processes introns with unique coordinat
 
 At a high level, `intronIC` works by aggregating all of the CDS/exon sequences under their parent transcripts and/or genes based on the parent-child relationships given by the last column in the annotation file. `CDS` features are used preferentially, as they allow intron phase to be determined, but `exon` features are also used in cases where they define unique introns (unless run with `-f cds`).
 
-Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices and classify them using a pretrained SVM model (trained on curated human U2-type/U12-type reference data). The output includes intron sequences, metadata, and classification information. For specialized use cases, users can also train custom models using the `train` subcommand.
+Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices and classify them using a pretrained SVM model (as of v2.4, trained on multi-species reference data spanning eukaryotic diversity, with intron-type labels assigned by orthology-based comparative genomic analysis across species). The output includes intron sequences, metadata, and classification information. For specialized use cases, users can also train custom models using the `train` subcommand.
 
 ### Basic usage
 

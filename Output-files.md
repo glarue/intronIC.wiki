@@ -136,7 +136,7 @@ Various scoring information (in order of increasing score). The file includes co
 29. ppt_longest_run — longest uninterrupted C/T run in 20 nt window near 3'SS
 30. ppt_t_weighted — T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) in same window
 31. adjusted_score — post-adjustment U12-type probability (0-100) incorporating species-level valley prior and ensemble agreement penalty (see [Technical Details](Technical-algorithm#score-adjustment))
-32. ensemble_sigma — standard deviation of per-model U12-type probabilities across the 42-model ensemble (0-100 scale); low values indicate model consensus
+32. ensemble_sigma — standard deviation of per-model U12-type probabilities across the ensemble (126 sub-models in the v2.4 default; 0-100 scale). Low values indicate model consensus.
 
 ---
 
@@ -148,7 +148,7 @@ The primary classification score representing the probability that an intron is 
 
 | Score Range | Interpretation |
 |-------------|----------------|
-| >95 | High confidence U12-type (default threshold) |
+| >90 | High confidence U12-type (default threshold) |
 | 50-90 | Intermediate confidence |
 | <50 | More likely U2-type |
 | <10 | High confidence U2-type |
@@ -165,7 +165,7 @@ The adjusted score modifies the raw SVM probability using two independent signal
 
 1. **Valley prior** — Species-level population evidence from 2D kernel density estimation on 5'SS and BPS z-scores. Species with a clear bimodal separation (deep valley) retain near-original probabilities. Species with weak or no separation have probabilities discounted toward the prior floor.
 
-2. **Ensemble sigma** — Per-intron disagreement across the 42-model ensemble. High sigma penalizes the score; low sigma (model consensus) leaves it unchanged.
+2. **Ensemble sigma** — Per-intron disagreement across the ensemble (126 sub-models in the v2.4 default). High sigma penalizes the score; low sigma (model consensus) leaves it unchanged.
 
 For species with strong U12-type intron populations (human, Drosophila), the adjustment has negligible effect. For ambiguous species (low valley depth), it suppresses false positives without altering the binary classification label.
 
