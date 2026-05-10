@@ -388,26 +388,37 @@ Consider providing species-specific reference sequences for best results.
 
 ## Memory and Performance
 
-### Standard Mode
+`--streaming` (default) and `--in-memory` produce **bit-identical** classifications since v2.4 (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff.
 
-Memory scales with annotation density:
-- Loads all intron sequences into memory
-- Human genome (~250k introns): ~12-18 GB peak (varies by system and annotation density)
+### Streaming Mode (`--streaming`, default)
 
-### Streaming Mode (`--streaming`)
-
-Dramatically reduced memory:
-- Writes sequences to temporary SQLite database
+Per-contig pipeline:
+- Writes intron sequences to a temporary SQLite database during extraction
 - Keeps only scoring motifs in memory
-- Human genome: ~2-3 GB peak (~85% reduction)
-- Trade-off: Slightly slower I/O
+- Each phase (extraction, BG correction, adaptive normalizer fit, classification) parallelizes across contigs via `multiprocessing.Pool`
+
+### In-memory Mode (`--in-memory`)
+
+Loads all intron sequences into memory at extraction time. Used internally by `--sequences` and `--bed` input modes (those bypass the per-contig streaming path).
+
+### Reference benchmark
+
+Homo sapiens GRCh38 + Ensembl 104 GTF, ~227k scored introns, single workstation with `-p 6`:
+
+| Mode | Wall time | Peak RSS |
+| --- | --- | --- |
+| `--streaming` | ~16 min | ~5.4 GB |
+| `--in-memory` | ~15 min | ~10.1 GB |
+
+Streaming uses roughly half the memory at essentially the same wall time on a multi-contig genome at this parallelism. In-memory's relative advantage grows on small single-contig inputs where the per-contig pipeline overhead dominates.
 
 ### Parallelization
 
-The `-p N` flag parallelizes PWM scoring:
+The `-p N` flag parallelizes PWM scoring and per-contig extraction:
 - Scoring is CPU-bound and parallelizes efficiently
 - Linear speedup up to ~8-16 cores
 - Diminishing returns beyond that
+- BG correction, adaptive-fit, and classify all dispatch through `Pool` workers in streaming mode
 
 ---
 

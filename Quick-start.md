@@ -191,34 +191,32 @@ If you are running multiple versions of the same species and would like to keep 
 
 ## Resource usage
 
-### Memory
+### Streaming vs in-memory
 
-Memory usage scales with genome annotation density. Typical requirements:
+`--streaming` (the default) writes intron sequences to temporary on-disk storage during extraction and keeps only scoring motifs in memory; `--in-memory` keeps everything in memory. The two modes produce **bit-identical** classifications (locked in by integration tests as of v2.4); they differ only in the runtime/memory tradeoff.
 
-- **Human genome with `--streaming` (default)**: ~2-3 GB peak memory
-- **Human genome** (GRCh38): ~12-18 GB peak memory (standard mode, varies by system)
-- **Non-model genomes**: 1-5 GB depending on annotation density
-
-Memory usage is primarily driven by the number of annotated introns rather than genome size. For large genomes, use `--streaming` mode (the default) to dramatically reduce memory requirements.
-
-### Streaming mode (default)
-
-Streaming mode is now enabled by default. It writes intron sequences to temporary storage during extraction, keeping only the scoring motifs in memory. This reduces peak memory usage by ~85% (e.g., 11 GB → 2 GB for human genome).
-
-To disable streaming mode (uses more memory but avoids temporary storage):
+To disable streaming (uses more memory but avoids temporary storage):
 
 ```bash
-intronIC -g genome.fa -a annotation.gff -n species --no-streaming
+intronIC -g genome.fa -a annotation.gff -n species --in-memory
 ```
 
-### Runtime
+### Benchmark
 
-Runtime scales approximately linearly with the number of annotated introns:
+Reference run on **Homo sapiens GRCh38 + Ensembl 104 GTF**, classifying ~227k introns with `-p 6` on commodity hardware (single workstation, NVMe SSD):
 
-- **Human genome**: ~6-10 minutes (`-p 8`, ~250k introns)
-- **Non-model genomes**: typically 2-5 minutes (`-p 8`)
-- **Small test datasets**: 1-2 minutes
+| Mode | Wall time | Peak RSS |
+| --- | --- | --- |
+| `--streaming` (default) | ~16 min | ~5.4 GB |
+| `--in-memory` | ~15 min | ~10.1 GB |
 
-**Note:** These estimates are for **classification with the default model**. Model training with `intronIC train` can take significantly longer (minutes to hours) depending on configuration options.
+Streaming and in-memory finish at essentially the same wall time on a multi-contig genome at this parallelism level; streaming uses roughly half the memory. In-memory's main remaining advantage is on small single-contig inputs where the per-contig pipeline overhead dominates, and it is also the path used by `--sequences` and `--bed` input modes.
 
-Using parallel processes (`-p`) can significantly reduce runtime for the scoring phase, though extraction is primarily I/O-bound.
+### Scaling
+
+Memory and runtime scale with the number of annotated introns rather than genome size. For non-human genomes:
+
+- **Non-model genomes** (typical): ~1-5 GB peak, 2-5 minutes (`-p 8`)
+- **Small test datasets**: well under 1 GB, 1-2 minutes
+
+These estimates are for **classification with the default v3 multispecies model** (126 calibrated SVMs). Model training with `intronIC train` can take significantly longer (minutes to hours) depending on configuration. Using more parallel processes (`-p N`) reduces runtime in the scoring phase but extraction is largely I/O-bound.
