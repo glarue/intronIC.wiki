@@ -25,7 +25,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 
 4. **Stage 4: Classification**
    - 6D feature vector: 3 z-scores + support2 + bp_offset + bp_scan_confidence
-   - 42-model RBF SVM ensemble with balanced class weights
+   - RBF SVM ensemble with balanced class weights (126 models in the v2.4 default = 3 seeds × 42 sub-models; v2.3 default was a single-seed 42-model ensemble)
    - Probability calibration via isotonic regression
    - Output: per-intron $P(\text{U12-type})$ and ensemble $\sigma$
 
@@ -135,7 +135,7 @@ Before normalization, intronIC optionally corrects the U2-type denominator PWMs 
 
 In intronIC ≤ v2.3 this step was load-bearing: the default model was trained on human reference data, so non-human species with different composition produced systematically shifted z-score distributions. Background correction reanchored the U2-type log-odds against the target species' own distribution, recovering calibration.
 
-In v2.4 the default model is the v3 multispecies SVM, trained on 41,333 introns drawn from 97 species across 14 broad clades. The original justification for background correction — adapting a human-only model to non-human composition — no longer applies in the same way. Background correction now plays the role of an **inference-time robustness layer for out-of-distribution species**: for genomes deep inside the training distribution it is largely redundant with what the multispecies model and the adaptive `RobustScaler` already handle, but for extreme-composition genomes (e.g., very AT-rich or GC-rich) or clades not represented in training, it remains the cheapest way to keep U2-type log-odds well-anchored. Because the v3 corpus was itself scored with background correction on, disabling it at inference would create a train/inference distribution mismatch and is not recommended for the bundled model.
+In v2.4 the default model is the v3 multispecies SVM, trained on 41,333 introns drawn from 90 species across 14 broad clades. The original justification for background correction — adapting a human-only model to non-human composition — no longer applies in the same way. Background correction now plays the role of an **inference-time robustness layer for out-of-distribution species**: for genomes deep inside the training distribution it is largely redundant with what the multispecies model and the adaptive `RobustScaler` already handle, but for extreme-composition genomes (e.g., very AT-rich or GC-rich) or clades not represented in training, it remains the cheapest way to keep U2-type log-odds well-anchored. Because the v3 corpus was itself scored with background correction on, disabling it at inference would create a train/inference distribution mismatch and is not recommended for the bundled model.
 
 ### Method
 
@@ -255,9 +255,10 @@ The default v2.4 model uses a **126-model ensemble** built from 3 independent ra
 As of intronIC v2.4 the default pretrained model is the **v3 multispecies SVM ensemble**, replacing the human-only model used through v2.3. The PWMs and the score-adjustment layer are unchanged; the difference is purely in what reference data the SVM was trained on.
 
 **Training data:**
-- 41,333 introns drawn from 97 species across 14 broad evolutionary clades (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others)
+- 41,333 introns drawn from 90 species across 14 broad evolutionary clades (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others); a further 7 species are reserved as evaluation-only holdouts
 - 10,003 U12-type positives + 31,330 U2-type and hard-negative records
 - Per-intron labels are assigned by **comparative genomic analysis**: each intron's classification is supported by orthology evidence from multiple species, rather than a single reference annotation
+- As of v2.4.1 the actual training set is bundled at `u{12,2}_reference_multispecies.introns.iic.gz` (full intron sequences with 50 bp flanks); the legacy human-anchored v2.3 references remain available as `u{12,2}_reference_human.introns.iic.gz`
 - Branch point positions are derived from CoLa-seq empirical data ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)); all PWMs are unchanged from v2.3
 
 **Training process:**
