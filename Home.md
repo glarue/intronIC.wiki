@@ -12,9 +12,9 @@
 
 - **6D RBF SVM classifier** trained on multi-species reference data (v2.4 default), with a 126-model ensemble (3 seeds × 42 sub-models) and probability scores (0-100%)
 - **Bayesian score adjustment** combining species-level valley prior with per-intron ensemble agreement
-- **Species-specific background correction** for cross-species composition bias
+- **Species-specific background correction** as an inference-time robustness layer for out-of-distribution species composition (still on by default; see [Technical Details](Technical-algorithm#species-specific-background-correction))
 - **Pretrained models** for immediate cross-species analysis
-- **Streaming mode** for ~85% memory reduction on large genomes
+- **Streaming mode** keeps peak memory roughly half of in-memory mode (~5 GB vs ~10 GB on full human at `-p 6`); both modes produce bit-identical results since v2.4
 - **Parallel processing** for improved performance
 - **YAML configuration** for reproducible analysis pipelines
 - **Comprehensive metadata** including phase, position, parent gene/transcript

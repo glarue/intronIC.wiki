@@ -6,7 +6,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 
 **Input:** Genome (FASTA) + Annotation (GFF3/GTF) + Species Name
 
-**Note:** By default, intronIC uses **streaming mode**, which processes one chromosome at a time for ~85% memory reduction on large genomes.
+**Note:** By default, intronIC uses **streaming mode**, which processes one chromosome at a time. Streaming and in-memory modes produce **bit-identical** classifications since v2.4 — the choice is purely a memory tradeoff (roughly 50% less RSS on full human at `-p 6` for streaming).
 
 1. **Stage 1: Intron Extraction**
    - Parse annotation hierarchy (gene → transcript → CDS/exon)
@@ -131,25 +131,27 @@ The scan also computes a **BPS confidence score** (`bp_scan_confidence`): log2(b
 
 ## Species-Specific Background Correction
 
-Before normalization, intronIC optionally corrects the U2-type denominator PWMs using the species' own nucleotide composition. This addresses a systematic bias: species with different GC content than human (the training species) can produce shifted z-score distributions, inflating or deflating log-odds ratios.
+Before normalization, intronIC optionally corrects the U2-type denominator PWMs using the species' own nucleotide composition.
+
+In intronIC ≤ v2.3 this step was load-bearing: the default model was trained on human reference data, so non-human species with different composition produced systematically shifted z-score distributions. Background correction reanchored the U2-type log-odds against the target species' own distribution, recovering calibration.
+
+In v2.4 the default model is the v3 multispecies SVM, trained on 41,333 introns drawn from 97 species across 14 broad clades. The original justification for background correction — adapting a human-only model to non-human composition — no longer applies in the same way. Background correction now plays the role of an **inference-time robustness layer for out-of-distribution species**: for genomes deep inside the training distribution it is largely redundant with what the multispecies model and the adaptive `RobustScaler` already handle, but for extreme-composition genomes (e.g., very AT-rich or GC-rich) or clades not represented in training, it remains the cheapest way to keep U2-type log-odds well-anchored. Because the v3 corpus was itself scored with background correction on, disabling it at inference would create a train/inference distribution mismatch and is not recommended for the bundled model.
 
 ### Method
 
 The correction blends empirical per-position nucleotide frequencies from the target species' intron pool into the U2-type PWMs:
 
-$$\text{PWM}_{\text{corrected}} = w \cdot \text{PWM}_{\text{empirical}} + (1 - w) \cdot \text{PWM}_{\text{human}}$$
+$$\text{PWM}_{\text{corrected}} = w \cdot \text{PWM}_{\text{empirical}} + (1 - w) \cdot \text{PWM}_{\text{prior}}$$
 
 The blending weight is computed per dinucleotide subtype (GT-AG, GC-AG, AT-AC):
 
 $$w = \frac{n_{\text{subtype}}}{n_{\text{subtype}} + n_0}$$
 
-Where $n_{\text{subtype}}$ is the number of introns with that terminal dinucleotide and $n_0$ is a shrinkage parameter (default 1000). Rare subtypes (e.g., AT-AC with few hundred introns) naturally stay close to the human prior. Common subtypes (e.g., GT-AG with 200k+ introns) shift toward the species' empirical distribution.
-
-Only the U2-type denominator PWMs are modified. The U12-type numerator PWMs remain fixed, preserving the signal that defines U12-type introns.
+Where $n_{\text{subtype}}$ is the number of introns with that terminal dinucleotide and $n_0$ is a shrinkage parameter (default 1000). Rare subtypes (e.g., AT-AC with a few hundred introns) stay close to the prior PWM; common subtypes (e.g., GT-AG with 200k+ introns) shift toward the species' empirical distribution. Only the U2-type denominator PWMs are modified — the U12-type numerator PWMs remain fixed, preserving the signal that defines U12-type introns.
 
 ### Configuration
 
-Background correction is enabled by default. The key parameter is `n0` (Bayesian shrinkage strength). The model's internal scaler is fitted on BG-corrected z-scores during training, so classification runs should use the same `n0` value (default 1000) for consistency.
+Background correction is enabled by default. The key parameter is `n0` (Bayesian shrinkage strength); use the same value at classification as was used to score the training corpus (default 1000) for the bundled model.
 
 ```yaml
 scoring:
@@ -190,13 +192,16 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 
 ### Normalization Modes
 
-| Mode | Description | Use Case |
+| Mode | Description | Use case |
 |------|-------------|----------|
-| `human` | Use scales from training (human) data | species lacking U12-type introns, cross-species |
-| `adaptive` | Refit scales on experimental data | Species with different GC content |
-| `auto` | Use human if available in model | Default behavior |
+| `human` | Apply the saved (frozen) scaler that ships with the model | v2.3 bundle, where a single human-trained scaler is appropriate |
+| `adaptive` | Refit a fresh `RobustScaler` on the species being scored | v3 default; species with very different composition |
+| `auto` | Use the saved scaler if the model bundle provides one, otherwise refit | Default behavior |
 
-**Note:** The pretrained model includes its scaler, so results are reproducible without additional steps when using `--normalizer-mode human` or `auto`.
+**Notes:**
+- The v2.4 default (v3 multispecies) bundle does **not** ship a saved scaler. `auto` therefore falls through to `adaptive` and intronIC fits a fresh `RobustScaler` on the experimental data. In `--streaming` mode this is done by a lightweight per-contig pre-pass that scores all introns through the (BG-corrected) PWMs and pools their raw 5'/BP/3' scores before classification.
+- The v2.3 bundle ships a frozen scaler and is unchanged in v2.4 — passing `--model <v2.3-bundle>` reproduces v2.3 behavior exactly.
+- For reproducible normalization across multiple runs on subsets of the same genome, pass `--save-normalizer` on the first run and `--load-normalizer <path>` on subsequent runs.
 
 ---
 

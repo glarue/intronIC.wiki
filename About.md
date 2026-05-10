@@ -29,10 +29,10 @@ Earlier minor intron resources ([U12DB](http://genome.crg.es/datasets/u12/), [Sp
 
 ### Classification approach
 
-`intronIC` relegates the "how U12-like" question to a linear support vector machine (SVM), which:
+`intronIC` relegates the "how U12-like" question to a support vector machine (SVM) ensemble. The bundled v2.4 default is an RBF-kernel SVM trained on a multi-species corpus (97 species, 14 clades), which:
 
-- Learns the decision boundary from curated reference data
-- Produces probability scores (0-100%) via Platt scaling
+- Learns a non-linear decision boundary from curated reference data
+- Produces probability scores (0-100%) via isotonic calibration (with Platt scaling as the cross-validated fallback)
 - Uses balanced class weights to handle extreme class imbalance (~0.5% U12)
 - Provides interpretable z-scores for the three key motifs
 

@@ -77,12 +77,12 @@ GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
   Output directory: /home/glarue/code/intronIC/run_tests/hsapiens
   Genome: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.fna.gz
   Annotation: /home/glarue/code/intronIC/run_tests/hsapiens/GCF_000001405.40_GRCh38.p14_genomic.gff.gz
-  Model: /home/glarue/code/intronIC/pretrained.sigmoid.model.pkl
+  Model: /home/glarue/code/intronIC/src/intronIC/data/default_pretrained.model.pkl
 
 ℹ Streaming mode: processing per-contig
-ℹ Loading pretrained model from /home/glarue/code/intronIC/pretrained.sigmoid.model.pkl
-Loaded ensemble with 42 models
-Extracted frozen scaler from model normalizer
+ℹ Loading pretrained model from /home/glarue/code/intronIC/src/intronIC/data/default_pretrained.model.pkl
+Loaded ensemble with 126 models (v3 multispecies bundle, 3 seeds × 42 sub-models)
+Adaptive normalizer fit: scoring introns through PWMs to fit RobustScaler
 ℹ Loading PWM matrices
 ℹ Indexing annotation: GCF_000001405.40_GRCh38.p14_genomic.gff.gz
 Indexed 4,932,571 annotations across 705 contigs
@@ -191,32 +191,29 @@ The `-p` flag parallelizes the entire extraction and scoring pipeline. With stre
 
 ## Memory modes
 
+`--streaming` and `--in-memory` produce **bit-identical** classifications since v2.4 (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff. Reference run on full human GRCh38 + Ensembl 104, ~227k scored introns, `-p 6`:
+
+| Mode | Wall time | Peak RSS |
+| --- | --- | --- |
+| `--streaming` (default) | ~16 min | ~5.4 GB |
+| `--in-memory` | ~15 min | ~10.1 GB |
+
 ### Streaming mode (default)
 
-Streaming mode is now the default and provides the best balance of speed and memory efficiency:
-
 ```bash
-# Streaming mode is automatic - no flag needed
-intronIC -g genome.fa -a annotation.gff -n species
-
-# Human genome example: ~2-6 GB peak memory (depending on -p)
+# Streaming mode is automatic — no flag needed
 intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens -p 8
 ```
 
-**Benefits:**
-- 85% memory savings vs. in-memory mode
-- 2-3× faster with parallel processing
-- Smooth progress bars with real-time updates
+Streaming writes intron sequences to a temporary on-disk SQLite database during extraction, keeps only scoring motifs in memory, and parallelizes each phase (extraction, BG correction, adaptive-normalizer fit, classification) per-contig.
 
-### In-memory mode (legacy)
-
-For very small genomes or debugging, you can opt into in-memory mode:
+### In-memory mode
 
 ```bash
-intronIC -g genome.fa -a annotation.gff -n species --no-streaming
+intronIC -g genome.fa -a annotation.gff -n species --in-memory
 ```
 
-This loads the full genome into memory. Only recommended for genomes <100 MB; it is not appreciably faster than the default streaming mode and uses significantly more memory.
+In-memory loads all intron sequences into memory at extraction time. It is also the path used internally by `--sequences` and `--bed` input modes (those bypass the per-contig streaming pipeline). On small single-contig inputs the per-contig overhead of streaming mode means in-memory is somewhat faster; on multi-contig genomes the two are roughly tied at typical parallelism levels.
 
 ---
 

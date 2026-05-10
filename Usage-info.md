@@ -132,9 +132,10 @@ performance options:
   --in-memory, --no-streaming
                         Use in-memory mode: load full genome into memory. Higher memory
                         usage but may be slightly faster for very small genomes.
-  --streaming           Use streaming mode (default): stores sequences in temp storage,
-                        keeps only scoring motifs in memory. ~85% memory savings
-                        (e.g., 11 GB → 2 GB for human), faster with parallel processing.
+  --streaming           Use streaming mode (default): stores sequences in temp on-disk
+                        storage, keeps only scoring motifs in memory. Roughly halves
+                        peak RSS vs --in-memory (e.g., ~5 GB vs ~10 GB for full human at
+                        -p 6). Bit-identical to in-memory.
 
 output options:
   --clean-names, --clean_names

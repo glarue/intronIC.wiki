@@ -103,17 +103,22 @@ intronIC v2 includes several advanced capabilities:
 - **Species-specific U2-type background correction** for cross-species composition bias
 - **Ensemble training** with cross-validation for robust model building (`--n-models`)
 - **Parallel processing** for improved performance (`-p`)
-- **Streaming mode** (enabled by default) for ~85% memory reduction on large genomes
+- **Streaming mode** (enabled by default) for roughly half the peak memory of `--in-memory` mode, with bit-identical classifications
 
 #### Streaming mode (default)
 
-Streaming mode is now the default behavior, dramatically reducing memory usage for large genomes (e.g., vertebrates with >200,000 annotated introns):
+Streaming mode is the default. It writes intron sequences to temporary on-disk storage during extraction and keeps only scoring motifs in memory; the full pipeline (extraction, BG correction, adaptive normalizer fit, classification) parallelizes per-contig. Both `--streaming` and `--in-memory` produce **bit-identical** classifications since v2.4 — the choice is purely a memory tradeoff. Reference run on full human GRCh38 + Ensembl 104 with `-p 6`:
+
+| Mode | Wall time | Peak RSS |
+| --- | --- | --- |
+| `--streaming` (default) | ~16 min | ~5.4 GB |
+| `--in-memory` | ~15 min | ~10.1 GB |
 
 ```bash
-# Human genome: ~2 GB instead of ~12 GB peak memory
+# Human genome with streaming (default)
 intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens -p 8
 ```
 
-Streaming mode writes intron sequences to temporary storage during extraction, keeping only scoring motifs in memory. Progress is tracked per annotation rather than per contig. To disable streaming mode, use `--no-streaming`.
+To disable streaming mode, pass `--in-memory`. In-memory is also the path used internally by `-q` (sequence input) and `-b` (BED input) modes.
 
 See [Quick start](Quick-start) for further instructions on getting set up and checking your installation on test data.
