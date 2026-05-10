@@ -165,10 +165,14 @@ performance:
 
 ## Advanced: Custom normalization (rarely needed)
 
-For most species, the default settings work well. In rare cases where you need reproducible normalization across multiple runs on genome subsets:
+For most species, the default settings work well. The v3 model bundle ships with a multispecies fallback scaler that is used automatically for very small inputs (fewer than 200 scoreable introns), so single-intron / tiny-annotation runs work out of the box.
+
+Two cases where you might want to override the default:
+
+### Reproducible normalization across runs on genome subsets
 
 ```bash
-# First run: fit and save normalizer on full genome
+# First run: fit and save adaptive normalizer on full genome
 intronIC -g genome.fa -a annotation.gff -n species \
          --normalizer-mode adaptive --save-normalizer
 
@@ -177,7 +181,18 @@ intronIC -g subset.fa -a subset.gff -n species \
          --load-normalizer species.normalizer.pkl
 ```
 
-**Note:** This is an advanced feature. For standard analyses, simply use default settings.
+### Force the bundled multispecies scaler
+
+If you want to suppress per-species z-score shifts entirely (e.g., for U12-absent / outlier genomes where adaptive can compress the U2 distribution):
+
+```bash
+intronIC -g genome.fa -a annotation.gff -n species \
+         --normalizer-mode human
+```
+
+In a v3 bundle, `--normalizer-mode human` resolves to the bundled multispecies fallback scaler.
+
+**Note:** Both are advanced features. For standard analyses on normal-sized genomes, default settings are correct.
 
 ## Parallel processing
 

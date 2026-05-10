@@ -197,13 +197,19 @@ Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
 
 | Mode | Description | Use case |
 |------|-------------|----------|
-| `human` | Apply the saved (frozen) scaler that ships with the model | v2.3 bundle, where a single human-trained scaler is appropriate |
-| `adaptive` | Refit a fresh `RobustScaler` on the species being scored | v3 default; species with very different composition |
-| `auto` | Use the saved scaler if the model bundle provides one, otherwise refit | Default behavior |
+| `adaptive` | Refit a fresh `RobustScaler` on the experimental input | v3 default; recommended for any input ≥ 200 introns |
+| `human` | Apply a saved (frozen) scaler — the v2.3 human-only scaler in v2.3 bundles, or the bundled multispecies fallback in v3 bundles | U12-absent / outlier genomes where you want to suppress per-species shift |
+| `auto` | Use the v2.3-style saved scaler if the bundle provides one, otherwise `adaptive` (with automatic fall-through to the bundled multispecies fallback when the input is too small to fit) | Default behavior |
+
+**Bundled multispecies fallback scaler.** Since v2.4.2 the v3 bundle also ships a frozen `RobustScaler` (`v3_fallback_normalizer.pkl`) fit on 476,848 raw scores from the 90-species training corpus. It is loaded automatically alongside the model and is used by:
+
+1. **`auto` / `adaptive` mode on small inputs**: when fewer than `MIN_ADAPTIVE_INTRONS` (200) introns are scoreable, the per-input RobustScaler fit becomes too noisy (IQR standard error ≈ 20% at n=30 vs ≈ 7% at n=200), so the pipeline transparently falls through to the bundled fallback. This restores single-intron / tiny-annotation scoring (a regression in v2.4.0–v2.4.1).
+2. **Explicit `--normalizer-mode human`**: applies the bundled fallback unconditionally — useful for U12-absent genomes where you want to suppress any per-species z-score shift.
+3. **Explicit `--load-normalizer <path>`**: any saved scaler (the bundled one or one you saved with `--save-normalizer`) overrides whatever the bundle ships and skips the adaptive pre-pass. Honored by both streaming and in-memory paths since v2.4.2.
 
 **Notes:**
-- The v2.4 default (v3 multispecies) bundle does **not** ship a saved scaler. `auto` therefore falls through to `adaptive` and intronIC fits a fresh `RobustScaler` on the experimental data. In `--streaming` mode this is done by a lightweight per-contig pre-pass that scores all introns through the (BG-corrected) PWMs and pools their raw 5'/BP/3' scores before classification.
-- The v2.3 bundle ships a frozen scaler and is unchanged in v2.4 — passing `--model <v2.3-bundle>` reproduces v2.3 behavior exactly.
+- The v2.3 bundle ships its own saved scaler and is unchanged — passing `--model <v2.3-bundle>` reproduces v2.3 behavior exactly.
+- In `--streaming` mode, the v3 default (`auto`/`adaptive`) fits a fresh `RobustScaler` via a lightweight per-contig pre-pass that scores all introns through the (BG-corrected) PWMs and pools their raw 5'/BP/3' scores before classification. Pre-pass is skipped when the bundled or `--load-normalizer` scaler is in effect.
 - For reproducible normalization across multiple runs on subsets of the same genome, pass `--save-normalizer` on the first run and `--load-normalizer <path>` on subsequent runs.
 
 ---
@@ -276,7 +282,7 @@ As of intronIC v2.4 the default pretrained model is the **v3 multispecies SVM en
 - 10-fold leave-clade-out cross-validation: every clade F1 ≥ 0.98
 - False positive rate on 6 species lacking U12-type introns (*P. tetraurelia*, *Y. lipolytica*, *C. muris*, *A. suum*, *C. elegans*, *T. thermophila*): 12 confident calls across ~330,000 scored introns at threshold 90, vs. 26 with the v2.3 default — roughly half
 
-The v2.3 default model remains accessible by passing `--model <path-to-v2.3-bundle>`. Streaming mode (`--streaming`, the default) supports both bundle formats: v2.3 bundles use their saved frozen scaler; v3 bundles trigger a lightweight per-contig pre-pass that fits a fresh adaptive `RobustScaler` before classification.
+The v2.3 default model remains accessible by passing `--model <path-to-v2.3-bundle>`. Streaming mode (`--streaming`, the default) supports both bundle formats: v2.3 bundles use their saved frozen scaler; v3 bundles trigger a lightweight per-contig pre-pass that fits a fresh adaptive `RobustScaler` before classification, falling through to a bundled multispecies fallback scaler when the input is too small for a stable per-input fit (see [Normalization Modes](#normalization-modes)).
 
 ---
 
