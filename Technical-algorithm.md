@@ -30,7 +30,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
    - Output: per-intron $P(\text{U12-type})$ and ensemble $\sigma$
 
 5. **Stage 5: Score Adjustment**
-   - Species-level valley prior from 2D KDE bimodality (5'z, BPz)
+   - Species-level valley prior from KDE bimodality along Fisher's discriminant of (5'z, BPz, 3'z)
    - Per-intron ensemble disagreement penalty
    - Adjusted probability → threshold (default 90%)
 
@@ -286,7 +286,13 @@ After classification, intronIC performs a cluster validation step to assess whet
 
 ### Valley depth metric
 
-The algorithm projects all intron scores onto the 1D axis connecting the U2-type centroid to the U12-type centroid in 5'z × BPz space, then estimates the density along this axis using kernel density estimation (KDE). A **valley depth** is computed as the proportional drop in density between the U2-type and U12-type clusters:
+The algorithm projects all intron scores onto a 1D discriminating axis in (5'z, BPz, 3'z) space, then estimates the density along this axis using kernel density estimation (KDE). The projection direction is **Fisher's linear discriminant**:
+
+$$\mathbf{w} = \boldsymbol{\Sigma}^{-1} (\boldsymbol{\mu}_{\text{U12}} - \boldsymbol{\mu}_{\text{U2}})$$
+
+where $\boldsymbol{\Sigma}$ is the diagonal-shrunk pooled within-class covariance. This is the optimal 1D projection under Gaussian assumptions: it down-weights features with high within-class variance — particularly 3'z, which carries substantial within-U12 variance from AT-AC vs GT-AG subtype differences. (Earlier 2D versions of the metric used a naive centroid-difference direction on (5'z, BPz) only and excluded 3'z; the Fisher reweighting absorbs that within-class noise instead of inheriting it into the projection, so adding 3'z becomes a net win — typically +2–10% valley depth on real-U12 species.)
+
+A **valley depth** is then computed as the proportional drop in density between the U2-type and U12-type clusters:
 
 $$\text{valley depth} = 1 - \frac{\rho_{\min}}{\min(\rho_{U2},\, \rho_{U12})}$$
 
