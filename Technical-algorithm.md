@@ -167,12 +167,12 @@ scoring:
 
 ### Why Normalize?
 
-Raw log-odds scores have very different ranges and distributions per region. The numbers below come from scoring all 261,422 introns extracted from *Homo sapiens* GRCh38 + Ensembl 104 with the bundled v2.4 default settings (post-background-correction):
+Raw log-odds scores have very different ranges and distributions per region. The numbers below come from scoring 257,123 deduplicated introns extracted from *Homo sapiens* GRCh38 + Ensembl 104 with the bundled v2.4 default settings (post-background-correction; `[d]`-tagged duplicates and unscored overlap introns excluded):
 
 | Region | median | 1st–99th %ile | IQR |
 |--------|-------:|---------------|----:|
-| 5'SS   | −41.1  | −63.8 to −8.9 | 16.7 |
-| BPS    |  −3.4  | −20.5 to +11.7|  9.0 |
+| 5'SS   | −41.0  | −63.8 to −8.9 | 16.7 |
+| BPS    |  −3.4  | −20.6 to +11.7|  9.0 |
 | 3'SS   |  −1.3  |  −5.6 to +3.2 |  2.9 |
 
 Two things to notice. First, the absolute magnitudes are very different — the 5'SS IQR alone (≈17) is larger than the 3'SS full 1st–99th %ile spread (≈9). Without normalization the SVM kernel would be dominated by the 5'SS feature. Second, all three regions are negative-biased because raw scores are $\log\left(\frac{P(\text{seq}|\text{U12})}{P(\text{seq}|\text{U2})}\right)$ and the bulk of introns are U2-type — scoring well under U12 PWMs is the rare case. After RobustScaler normalization, all three regions sit on comparable scales (1st–99th %ile roughly −1.4 to +1.8), and the SVM sees commensurable inputs.
