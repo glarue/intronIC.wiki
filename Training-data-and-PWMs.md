@@ -8,26 +8,34 @@ Default data files can be found in the `data` directory. They consist of the fol
 >
 > The decision *not* to rebuild PWMs from the multi-species corpus was empirical: a head-to-head comparison built fresh per-subtype PFMs from the multispecies gold standard and compared them to the bundled defaults via per-position Hellinger distance. Mean divergences were small (~0.04–0.08 for U12 GT-AG and AT-AC across 5'SS / BPS / 3'SS), the consensus base was unchanged at every diverging position (only frequencies shifted slightly), and cross-clade variation within the multispecies set sat at only 1.2–1.7× the within-clade noise floor — much of it driven by small-sample clades. One open thread: the AT-AA U12 subtype (76 IPA-validated introns) is meaningfully divergent from canonical subtypes (Hellinger ~0.13–0.17 at 3SS) and is a candidate for its own PWM pending a sanity check that the AT-AA acceptors are real biology rather than annotation artifacts; this is deferred.
 >
-> **Training corpus.** The trained model and PWMs are bundled, but the v3 training corpus itself is **not yet bundled** as of v2.4 (planned for v2.4.1). The plan is to ship the actual 41,333-row training set the v3 model fits on (10,003 U12 + 31,330 U2), in the same `.iic.gz` format as the v2.3 references — full intron sequences with flanks, one row per training intron, split into `multispecies_v3_u12_reference.introns.iic.gz` and `multispecies_v3_u2_reference.introns.iic.gz`. Bundling sequences (rather than the post-scoring feature TSV) keeps the corpus robust to retraining choices: a user changing the BPS search window, the flanking length, or the PWM file can re-derive features from the same underlying introns. Until that lands, `intronIC train` defaults to the v2.3 reference sets described below; reproducing or extending the v3 model requires assembling sequences from the per-species runs separately.
+> **Training corpus.** As of v2.4.1, the v3 training corpus is bundled at `u12_reference_multispecies.introns.iic.gz` (10,003 U12 introns) and `u2_reference_multispecies.introns.iic.gz` (31,330 U2 introns) — the actual 41,333-row training pool the v3 model was fit on (90 species, 14 clades, post-singleton-decay filter). These are the new defaults for `intronIC train`. The legacy human-anchored v2.3 reference sets remain bundled as `u12_reference_human.introns.iic.gz` and `u2_reference_human.introns.iic.gz` — pass `--reference-u12s` / `--reference-u2s` to point at them or any custom sets. Bundling sequences (rather than post-scoring feature TSVs) keeps the corpus robust to retraining choices: a user changing the BPS search window, flanking length, or PWM file can re-derive features from the same introns. Multispecies sequences ship with **50 bp flanks** per side (trimmed from the per-species v2.3 runs); this is plenty for the default `--five-score-coords -3 9` and `--three-score-coords -6 4` windows, with headroom for any reasonable adjustment.
 >
 > See [Technical algorithm — Training the Default Model](Technical-algorithm#training-the-default-model) for v2.4 corpus details and evaluation numbers.
 
 ## Reference intron sequences
 
-### `[u2, u12]_reference.introns.iic[.gz]`
-
 Intron sequences (**including any flanking exon sequence required for scoring**) used to establish classification boundaries. These should contain representative introns of both types for whatever species is being analyzed to produce the best results (although the default set should work well in many cases).
 
-#### Default reference sets (v2.3.0)
+Two reference set pairs are bundled as of v2.4.1; `intronIC train` defaults to the multispecies set.
 
-**U12-type reference set (472 introns):**
-- Superset of the original 387-intron set (which drew from U12DB, SpliceRack, and retention studies), plus 85 additional introns with cross-species conservation evidence via intron position analysis (IPA)
-- Branch point positions derived from CoLa-seq empirical data ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004))
+### `[u2, u12]_reference_multispecies.introns.iic.gz` (v2.4.1 default)
 
-**U2-type reference set (30,155 introns):**
-- 20,690 original: human U2-type introns conserved across vertebrate species groups (human-mouse-zebrafish, human-macaque-marmoset)
-- 9,465 IPA-conserved: additional U2-type introns with cross-species conservation evidence, providing broader diversity in the U2-type score distribution tail
-**Inclusion criteria:** U12-type introns require IPA conservation support. U2-type introns are drawn from both the original conserved set and the IPA analysis to ensure adequate coverage of rare U2-type sequence patterns that overlap with U12-type feature space.
+The v3 multispecies training corpus the bundled `default_pretrained.model.pkl` was fit on:
+
+- **U12-type (10,003 introns)** drawn from 90 species across 14 evolutionary clades, with type labels assigned by comparative genomic analysis across orthologs (Intron Position Analysis / IPA). Inclusion criteria: ≥3 species per ortholog group across ≥2 phyla; post-singleton-decay filter applied.
+- **U2-type (31,330 introns)** from the same species panel, sampled to balance the U12 positives across clades and provide adequate coverage of the U2-type score-distribution tail.
+- Flanks: 50 bp per side, oriented so the bases adjacent to each splice site are preserved.
+
+### `[u2, u12]_reference_human.introns.iic.gz` (legacy v2.3)
+
+Retained for backwards compatibility and as the historical baseline:
+
+- **U12-type (472 introns)**: superset of the original 387-intron set (U12DB, SpliceRack, retention studies), plus 85 IPA-conserved additions.
+- **U2-type (30,155 introns)**: 20,690 vertebrate-conserved (human-mouse-zebrafish; human-macaque-marmoset) + 9,465 IPA-conserved.
+- Branch point positions derived from CoLa-seq empirical data ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)).
+- Flanks: 200 bp per side.
+
+To train against the legacy human set, pass `--reference-u12s u12_reference_human.introns.iic.gz --reference-u2s u2_reference_human.introns.iic.gz` (or equivalent absolute paths).
 
 #### Reference sequence formatting
 
