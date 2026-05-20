@@ -271,6 +271,51 @@ The three other features (`bp_offset`, `bp_scan_confidence`, `support2`) pass th
 
 On gate-fail species, the second pass is suppressed and the legacy Bayesian valley-depth + ensemble-agreement adjustment (described under [Score Adjustment](#score-adjustment)) is applied to first-pass scores.
 
+### Diagnostic JSON output (`.modesep.json`)
+
+Each run writes a per-species `.modesep.json` sidecar alongside `score_info.iic`. Top-level fields:
+
+```json
+{
+  "route": "modesep" | "first_pass_fallback",
+  "gate_reason": "ok" | "below_n_floor" | "u12_mode_outside_prior_range" | "no_kde_valley" | "degenerate_separation",
+  "quality_tier": "A" | "B" | "C" | "F",
+  "n_introns": 257123,
+  "n_eligible": 24433,
+  "n_called_u12": 762,
+  "n_eff_candidates": 713.3,
+  "valley_depth": 0.757,
+  "mu_u2_5p": -42.05,
+  "mu_u12_5p": 14.16,
+  "mu_u12_5p_offset": -1.51,
+  "median_ensemble_sigma_called": 0.0,
+  "p90_ensemble_sigma_called": 0.075,
+  "first_pass_model_id": "v4_aug_cluster_aware_2026-05",
+  "second_pass_model_id": "v5_modesep_aug_C200_g0.001_v2.6",
+  "boundary_mass": 0.0021,
+  "n_called_pre_discount": 762,
+  "n_called_post_discount": 762,
+  "continuous_discount_applied": true
+}
+```
+
+`route` records whether the second pass ran (`modesep`) or whether the run fell back to first-pass scores (`first_pass_fallback`). `gate_reason` records why the gate refused on a fallback run.
+
+#### Quality tiers
+
+A four-tier rubric flags borderline runs so users don't need to interpret the numerical fields directly:
+
+| Tier | Conditions | Interpretation |
+|------|-----------|----------------|
+| **A** | gate-pass + valley ≥ 0.5 + n_eff ≥ 20 + median σ ≤ 0.10 | Clean, high-confidence call set |
+| **B** | gate-pass + (valley ≥ 0.3 or n_eff ≥ 10) + median σ ≤ 0.15 | Acceptable; small sample or marginal valley |
+| **C** | gate-pass but valley < 0.3 or n_eff < 10 or median σ > 0.15 | Mode-sep applied but review recommended |
+| **F** | gate-fail | First-pass scores emitted; no second-pass recalibration. Common for U12-absent species (Saccharomyces, Schizosaccharomyces, microsporidia, ciliates, Caenorhabditis) |
+
+#### `boundary_mass` (diagnostic only)
+
+`boundary_mass` is the fraction of eligible introns whose second-pass ensemble mean $P$ falls in $[0.1, 0.9]$. It is a diagnostic for SVM uncertainty over the call set — it has no role in the gate or the v2.7 discount. Healthy in-distribution species sit at $\leq 1\%$ (HomSap ~0.2%, DroMel ~0.1%); elevated values flag distributions where the SVM is uncertain over a non-trivial fraction of candidates.
+
 ### Feature Space
 
 The default model uses 6 features (6D):
