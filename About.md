@@ -29,7 +29,7 @@ Earlier minor intron resources ([U12DB](http://genome.crg.es/datasets/u12/), [Sp
 
 ### Classification approach
 
-`intronIC` relegates the "how U12-like" question to a support vector machine (SVM) ensemble. The bundled v2.4 default is an RBF-kernel SVM trained on a multi-species corpus (90 species, 14 clades), which:
+`intronIC` relegates the "how U12-like" question to a support vector machine (SVM) ensemble. The bundled v2.7 default is a two-pass RBF-kernel SVM pipeline trained on a multi-species corpus: a first-pass cluster-aware ensemble (`v4_aug`) bootstraps per-species U12/U2 mode estimates, and a second-pass mode-separation ensemble (`v5_modesep_aug`) re-scores eligible introns after recalibrating each species' motif features against its own modes. A continuous per-intron discount then writes the final `adjusted_score` calling column. The pipeline:
 
 - Learns a non-linear decision boundary from curated reference data
 - Produces probability scores (0-100%) via isotonic calibration (with Platt scaling as the cross-validated fallback)

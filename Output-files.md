@@ -103,7 +103,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 
 #### `score_info.iic`
 
-Various scoring information (in order of increasing score). The file includes column headers by default. The 32 tab-separated columns are:
+Various scoring information (in order of increasing score). The file includes column headers by default. As of v2.7 the file has additional columns beyond the 32 documented below; column order may vary across runs (refer to the header row in the file itself when parsing). The 32 core tab-separated columns are:
 
 1. intron label
 2. relative score (maximum precision); U2-type <= 0 < U12-type
@@ -135,8 +135,19 @@ Various scoring information (in order of increasing score). The file includes co
 28. min_fit_bp_3 — min(fit_u12_bp, fit_u12_3')
 29. ppt_longest_run — longest uninterrupted C/T run in 20 nt window near 3'SS
 30. ppt_t_weighted — T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) in same window
-31. adjusted_score — post-adjustment U12-type probability (0-100) incorporating species-level valley prior and ensemble agreement penalty (see [Technical Details](Technical-algorithm#score-adjustment))
-32. ensemble_sigma — standard deviation of per-model U12-type probabilities across the ensemble (126 sub-models in the v2.4 default; 0-100 scale). Low values indicate model consensus.
+31. adjusted_score — post-adjustment U12-type probability (0-100). In v2.7+ this is the **calling column**: it is the second-pass mode-separation `svm_score` after the v2.7 continuous per-intron discount on the gate-pass path, or the legacy Bayesian valley-depth + ensemble-agreement adjustment (chained through the v2.7 discount) on the gate-fail path. See [Technical Details](Technical-algorithm#score-adjustment)
+32. ensemble_sigma — standard deviation of per-model U12-type probabilities across the second-pass ensemble (126 sub-models in the v2.7 default; 0-100 scale). Low values indicate model consensus. Non-zero only for introns scored by the mode-separation second pass (`modesep_route == "modesep"`).
+
+**Additional v2.6+ columns** (present when mode-separation is in effect):
+
+- `first_pass_svm` — first-pass cluster-aware SVM probability (0-100). Lets users compare first-pass and second-pass calls without a separate file.
+- `modesep_route` — `"modesep"` for second-pass-scored introns; `"untouched"` for introns ineligible for the second pass (e.g., 5' z-score below the floor) which keep their first-pass score.
+
+**Additional v2.7+ columns** (always present when mode-separation is in effect):
+
+- `raw_sum` — unweighted motif log-LR sum: `5'_raw + bp_raw + 3'_raw`.
+- `svm_vs_naive` — calibration delta: `logit(p_svm) − raw_sum`. Drives the v2.7 overcall penalty.
+- `voting_frac` — fraction of second-pass sub-models voting U12 (per-model P > 0.5). Useful as an ensemble-agreement diagnostic in addition to `ensemble_sigma`.
 
 ---
 
@@ -161,15 +172,17 @@ Positive values indicate the intron exceeds the high-confidence threshold; negat
 
 ### Adjusted Score
 
-The adjusted score modifies the raw SVM probability using two independent signals:
+As of v2.7 the adjusted score is produced by two layered steps:
 
-1. **Valley prior** — Species-level population evidence from 2D kernel density estimation on 5'SS and BPS z-scores. Species with a clear bimodal separation (deep valley) retain near-original probabilities. Species with weak or no separation have probabilities discounted toward the prior floor.
+1. **Mode-separation second pass (v2.6+)** — On gate-pass species, the `svm_score` column is the probability emitted by the second-pass `v5_modesep_aug` ensemble after per-species recalibration. On gate-fail species (U12-absent, non-bimodal, or with adversarial first-pass mode estimates), the legacy Bayesian valley-depth + ensemble-agreement adjustment is applied to first-pass scores; this produces the input to step 2 on the gate-fail path.
 
-2. **Ensemble sigma** — Per-intron disagreement across the ensemble (126 sub-models in the v2.4 default). High sigma penalizes the score; low sigma (model consensus) leaves it unchanged.
+2. **Continuous per-intron discount (v2.7+)** — A non-positive log-odds penalty is applied to every intron: `penalty_overcall = k_overcall × max(0, svm_vs_naive − τ_overcall)`, where `svm_vs_naive = logit(p_in) − raw_sum` and `raw_sum = 5'_raw + bp_raw + 3'_raw`. The penalty fires when the SVM overcalls relative to motif log-LR; it is zero in the healthy regime. The result is written to `adjusted_score`.
 
-For species with strong U12-type intron populations (human, Drosophila), the adjustment has negligible effect. For ambiguous species (low valley depth), it suppresses false positives without altering the binary classification label.
+`svm_score` is preserved as the raw classifier output (for auditability); `adjusted_score` is the calling column.
 
-See [Technical Details](Technical-algorithm#score-adjustment) for the formula and parameter documentation.
+For species with strong U12-type intron populations (human, Drosophila), the discount typically fires only on long-tail loose-or-NA introns and IPA-validated TPs are preserved. For ambiguous species the gate-fail path adds the legacy valley-depth discount before the v2.7 penalty, suppressing false positives without altering the binary classification label.
+
+See [Technical Details](Technical-algorithm#score-adjustment) for the formula and parameter documentation, and `docs/mode_separation.md` in the repo for the full mode-separation architecture.
 
 ### Raw vs Z-Scores
 

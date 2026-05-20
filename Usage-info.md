@@ -111,7 +111,7 @@ extraction parameters:
 
 scoring parameters:
   -t THRESHOLD, --threshold THRESHOLD
-                        U12 probability threshold 0-100 (default: 95)
+                        U12 probability threshold 0-100 (default: 90)
   --no-nc, --no_nc      Exclude non-canonical introns from scoring
   --pseudocount PSEUDOCOUNT
                         PWM pseudocount (default: 0.0001)

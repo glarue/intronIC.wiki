@@ -2,7 +2,7 @@
 
 Default data files can be found in the `data` directory. They consist of the following:
 
-> **v2.4 default model.** As of v2.4, the bundled default model (`default_pretrained.model.pkl`) is the **v3 multispecies SVM ensemble**, fit on 41,333 introns from 90 training species across 14 evolutionary clades (with 7 additional holdout species reserved for evaluation). Intron-type labels are assigned by comparative genomic analysis across orthologs.
+> **v2.7 default model.** As of v2.6+, the bundled default model (`default_pretrained.model.pkl`) is a **two-pass classifier**: a first-pass cluster-aware ensemble (`v4_aug_cluster_aware_2026-05`) and a second-pass mode-separation ensemble (`v5_modesep_aug_C200_g0.001_v2.6`). Each ensemble is 126 models (3 seeds × 42 sub-models). The first-pass corpus is the v3 multispecies set (41,333 introns from 90 training species across 14 evolutionary clades, with 7 additional holdout species reserved for evaluation; intron-type labels assigned by comparative genomic analysis across orthologs). The second-pass corpus (`multispecies_corpus_v5_modesep.tsv`, 502,921 rows) extends the v3 set with first-pass-derived per-species mode estimates used to re-z-score the motif features.
 >
 > **PWMs.** The bundled `intronIC_scoring_PWMs.json` is unchanged from v2.3 — built from a ~580-intron human + IPA-conserved gold standard for the 5'/3'SS PWMs and from CoLa-seq empirical branch-point positions ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)) for the 12 bp BPS PWMs. The v3 effort happened entirely at the SVM layer.
 >
@@ -10,7 +10,7 @@ Default data files can be found in the `data` directory. They consist of the fol
 >
 > **Training corpus.** As of v2.4.1, the v3 training corpus is bundled at `u12_reference_multispecies.introns.iic.gz` (10,003 U12 introns) and `u2_reference_multispecies.introns.iic.gz` (31,330 U2 introns) — the actual 41,333-row training pool the v3 model was fit on (90 species, 14 clades, post-singleton-decay filter). These are the new defaults for `intronIC train`. The legacy human-anchored v2.3 reference sets remain bundled as `u12_reference_human.introns.iic.gz` and `u2_reference_human.introns.iic.gz` — pass `--reference-u12s` / `--reference-u2s` to point at them or any custom sets. Bundling sequences (rather than post-scoring feature TSVs) keeps the corpus robust to retraining choices: a user changing the BPS search window, flanking length, or PWM file can re-derive features from the same introns. Multispecies sequences ship with **50 bp flanks** per side (trimmed from the per-species v2.3 runs); this is plenty for the default `--five-score-coords -3 9` and `--three-score-coords -6 4` windows, with headroom for any reasonable adjustment.
 >
-> See [Technical algorithm — Training the Default Model](Technical-algorithm#training-the-default-model) for v2.4 corpus details and evaluation numbers.
+> See [Technical algorithm — Training the Default Model](Technical-algorithm#training-the-default-model) for full v2.6+ training details and evaluation numbers.
 
 ## Reference intron sequences
 

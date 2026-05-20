@@ -59,11 +59,11 @@ To extract introns without classification:
 intronIC extract -g genome.fa -a annotation.gff -n species
 ```
 
-Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `log.iic` file:
+Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `log.iic` file. The excerpt below is illustrative — exact line counts, status lines, and model-loading messages may differ across versions; v2.7 adds mode-separation and continuous-discount log lines not shown here.
 
 ```
 ================================================================================
-intronIC v2.0.0
+intronIC v2.7.0
 Started: 2025-12-08 12:44:39
 ================================================================================
 
@@ -81,7 +81,7 @@ GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
 
 ℹ Streaming mode: processing per-contig
 ℹ Loading pretrained model from /home/glarue/code/intronIC/src/intronIC/data/default_pretrained.model.pkl
-Loaded ensemble with 126 models (v3 multispecies bundle, 3 seeds × 42 sub-models)
+Loaded two-pass mode-separation bundle (first-pass v4_aug_cluster_aware + second-pass v5_modesep_aug; 126 models per ensemble, 3 seeds × 42 sub-models)
 Adaptive normalizer fit: scoring introns through PWMs to fit RobustScaler
 ℹ Loading PWM matrices
 ℹ Indexing annotation: GCF_000001405.40_GRCh38.p14_genomic.gff.gz
@@ -206,12 +206,12 @@ The `-p` flag parallelizes the entire extraction and scoring pipeline. With stre
 
 ## Memory modes
 
-`--streaming` and `--in-memory` produce **bit-identical** classifications since v2.4 (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff. Reference run on full human GRCh38 + Ensembl 104, ~227k scored introns, `-p 6`:
+`--streaming` and `--in-memory` produce **bit-identical** classifications since v2.4 (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff. Reference run on full human GRCh38.p13 + NCBI RefSeq GFF, 257k scored introns, `-p 5`, default v2.7 bundle:
 
 | Mode | Wall time | Peak RSS |
 | --- | --- | --- |
-| `--streaming` (default) | ~16 min | ~5.4 GB |
-| `--in-memory` | ~15 min | ~10.1 GB |
+| `--streaming` (default) | ~40 min | ~5.3 GB |
+| `--in-memory` | (not re-measured for v2.7; expected similar wall time, roughly 2× peak memory) | |
 
 ### Streaming mode (default)
 
@@ -220,7 +220,7 @@ The `-p` flag parallelizes the entire extraction and scoring pipeline. With stre
 intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens -p 8
 ```
 
-Streaming writes intron sequences to a temporary on-disk SQLite database during extraction, keeps only scoring motifs in memory, and parallelizes each phase (extraction, BG correction, adaptive-normalizer fit, classification) per-contig.
+Streaming writes intron sequences to a temporary on-disk SQLite database during extraction, keeps only scoring motifs in memory, and parallelizes each phase (extraction, BG correction, adaptive-normalizer fit, first-pass classification, mode-separation second pass) per-contig.
 
 ### In-memory mode
 
