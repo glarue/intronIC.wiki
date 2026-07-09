@@ -103,7 +103,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 
 #### `score_info.iic`
 
-Various scoring information (in order of increasing score). The file includes column headers by default. As of v2.7 the file has additional columns beyond the 32 documented below; column order may vary across runs (refer to the header row in the file itself when parsing). The 32 core tab-separated columns are:
+Various scoring information (in order of increasing score). The file includes column headers by default. As of v2.7.1 the file has 44 columns (32 historical + 5 v2.6+ additions + 3 v2.7.1 labels + others); column order may vary across runs (always parse using the header row). The 32 historical core tab-separated columns are:
 
 1. intron label
 2. relative score (maximum precision); U2-type <= 0 < U12-type
@@ -136,7 +136,7 @@ Various scoring information (in order of increasing score). The file includes co
 29. ppt_longest_run — longest uninterrupted C/T run in 20 nt window near 3'SS
 30. ppt_t_weighted — T-weighted pyrimidine score (T=1.0, C=0.5, purine=0) in same window
 31. adjusted_score — post-adjustment U12-type probability (0-100). In v2.7+ this is the **calling column**: it is the second-pass mode-separation `svm_score` after the v2.7 continuous per-intron discount on the gate-pass path, or the legacy Bayesian valley-depth + ensemble-agreement adjustment (chained through the v2.7 discount) on the gate-fail path. See [Technical Details](Technical-algorithm#score-adjustment)
-32. ensemble_sigma — standard deviation of per-model U12-type probabilities across the second-pass ensemble (126 sub-models in the v2.7 default; 0-100 scale). Low values indicate model consensus. Non-zero only for introns scored by the mode-separation second pass (`modesep_route == "modesep"`).
+32. ensemble_sigma — standard deviation of per-model U12-type probabilities across the second-pass ensemble (42 sub-models in the v2.7.1 default; was 126 in v2.7.0; 0-100 scale). Low values indicate model consensus. Non-zero only for introns scored by the mode-separation second pass (`modesep_route == "modesep"`).
 
 **Additional v2.6+ columns** (present when mode-separation is in effect):
 
@@ -148,6 +148,32 @@ Various scoring information (in order of increasing score). The file includes co
 - `raw_sum` — unweighted motif log-LR sum: `5'_raw + bp_raw + 3'_raw`.
 - `svm_vs_naive` — calibration delta: `logit(p_svm) − raw_sum`. Drives the v2.7 overcall penalty.
 - `voting_frac` — fraction of second-pass sub-models voting U12 (per-model P > 0.5). Useful as an ensemble-agreement diagnostic in addition to `ensemble_sigma`.
+
+**v2.7.1 unified label columns** (always present):
+
+- `type_id` — `"u12"` if `adjusted_score >= 50` else `"u2"`. The single-source-of-truth binary classification on the final adjusted score. Supersedes earlier inconsistent threshold logic. **Note: `meta.iic` column 14 also called `type_id` is a legacy column set at the raw SVM decision boundary (50% of `svm_score`, not `adjusted_score`); these can differ for introns the discount or mode-sep moved across the boundary. Prefer the score_info.iic value.**
+- `confidence` — `"strong"` or `"borderline"`. For u12: `strong` if `adjusted_score >= 90`. For u2: `strong` if `first_pass_svm < 10`. Empirically derived (73-species IPA-gold panel: `first_pass_svm < 10` captures 99.92% of true U2s with 0.02% U12 loss).
+- `history` — `"stable"` / `"promoted"` / `"demoted"`. Captures the pipeline-path signature: `promoted` = the second-pass mode-sep recalibration rescued a low-first_pass intron (first_pass < 50, adjusted ≥ 50); `demoted` = the v2.7 discount (or mode-sep going down) suppressed a high-first_pass intron (first_pass ≥ 50, adjusted < 50). Analogous to the v1 "demoted" label but generalized.
+
+### `metrics.iic.json`
+
+Per-run summary written alongside each output. v2.7.1 fields include:
+
+| Field | Meaning |
+|---|---|
+| `total_introns` | All introns considered |
+| `total_scored` | Introns that received an SVM score |
+| `u12_count` | Total `type_id == "u12"` (= `u12_strong_count + u12_borderline_count`) |
+| `u12_strong_count` | type_id=u12 AND confidence=strong (== `high_confidence_u12`) |
+| `u12_borderline_count` | type_id=u12 AND confidence=borderline |
+| `u12_promoted_count` | type_id=u12 AND history=promoted (mode-sep rescues) |
+| `u2_count` | Total `type_id == "u2"` |
+| `u2_strong_count` | type_id=u2 AND first_pass_svm < 10 |
+| `u2_borderline_count` | type_id=u2 AND first_pass_svm ≥ 10 |
+| `u2_demoted_count` | type_id=u2 AND first_pass_svm ≥ 50 (discount/mode-sep suppression) |
+| `high_confidence_u12` | Back-compat alias for `u12_strong_count` |
+
+**Pre-v2.7.1 metrics.iic.json** computed `u2_count` as `total_classified − high_confidence_u12`, conflating "uncertain U2" with "confidently U2". Files regenerated with v2.7.1 have the corrected definition; older files retain the legacy semantics.
 
 ---
 
@@ -168,7 +194,9 @@ The primary classification score representing the probability that an intron is 
 
 `relative_score = adjusted_score - threshold`
 
-Positive values indicate the intron exceeds the high-confidence threshold; negative values fall below it. The magnitude measures distance from the threshold. Note that the binary `type_id` (U12/U2) is set by the raw SVM decision boundary and does not depend on the threshold.
+Positive values indicate the intron exceeds the high-confidence threshold; negative values fall below it. The magnitude measures distance from the threshold.
+
+**v2.7.1 update on `type_id`**: as of v2.7.1, `score_info.iic`'s `type_id` column is set by `adjusted_score >= 50` (the calibrated probability boundary on the final, post-discount score). This supersedes earlier inconsistent assignment logic. The `confidence` column captures whether the call is `strong` (high confidence in either direction) or `borderline`; the `history` column captures whether the score was `promoted` (rescued by mode-sep) or `demoted` (suppressed by the discount).
 
 ### Adjusted Score
 

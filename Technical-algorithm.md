@@ -2,6 +2,8 @@
 
 This page provides a detailed technical description of intronIC's algorithm, data flow, and machine learning architecture (current as of v2.7).
 
+> **Quick reference**: a complete Mermaid flowchart of the six scoring stages, gate-check logic, per-intron z_5p eligibility filter, quality-tier rubric, and parameter defaults lives in the repo at [`docs/scoring_pipeline.md`](https://github.com/glarue/intronIC/blob/main/docs/scoring_pipeline.md). It is the canonical visual reference for the pipeline — use it as a complement to the prose below.
+
 ## Pipeline Overview
 
 **Input:** Genome (FASTA) + Annotation (GFF3/GTF) + Species Name
@@ -27,7 +29,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 
 4. **Stage 4: First-pass classification**
    - 6D feature vector under classical z-scoring: 3 z-scores + support2 + bp_offset + bp_scan_confidence
-   - 126-model cluster-aware RBF SVM ensemble (`v4_aug`)
+   - 42-model cluster-aware RBF SVM ensemble (`v4_aug`)
    - Produces `first_pass_svm` (probability) and the candidate weights used to estimate per-species U12/U2 motif modes
 
 5. **Stage 5: Mode estimation + gate**
@@ -36,7 +38,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
    - Three-check gate: $n_{\text{eff}} \geq 5$, $|\mu_{U12,5'} - 15.671| \leq 3.6$, multi-bandwidth Fisher-discriminant KDE valley depth $\geq 0.30$
 
 6. **Stage 6: Second-pass classification (mode-separation)**
-   - **Gate-pass**: re-z-score motif features under mode-separation $z = (\text{raw} - \mu_{U2})/(\mu_{U12} - \mu_{U2})$, then score eligible introns ($z_{5'} \geq 0.30$) through the 126-model `v5_modesep_aug` ensemble. `svm_score` = second-pass probability; `ensemble_sigma` = std across sub-models. Ineligible introns retain their first-pass score.
+   - **Gate-pass**: re-z-score motif features under mode-separation $z = (\text{raw} - \mu_{U2})/(\mu_{U12} - \mu_{U2})$, then score eligible introns ($z_{5'} \geq 0.30$) through the 42-model `v5_modesep_aug` ensemble. `svm_score` = second-pass probability; `ensemble_sigma` = std across sub-models. Ineligible introns retain their first-pass score.
    - **Gate-fail**: keep first-pass scores; apply the legacy Bayesian valley-depth + ensemble-agreement adjustment (see [Score Adjustment](#score-adjustment)) to suppress spurious calls in non-bimodal or U12-absent species.
 
 7. **Stage 7: Continuous per-intron discount (v2.7+)**
@@ -235,7 +237,7 @@ Cross-species normalized motif separation varies (Δ_norm ≈ 3.5 in vertebrates
 
 ### First pass (cluster-aware ensemble)
 
-The first-pass classifier (`v4_aug_cluster_aware_2026-05`, 126-model RBF SVM ensemble) scores every intron under classical z-scoring. Its outputs are used three ways:
+The first-pass classifier (`v4_aug_cluster_aware_2026-05`, 42-model RBF SVM ensemble) scores every intron under classical z-scoring. Its outputs are used three ways:
 
 1. As `first_pass_svm` on every intron (preserved in `score_info.iic`).
 2. As candidate weights for mode estimation: $w = \sigma((\text{first\_pass\_svm} - 90)/5)$.
@@ -265,7 +267,7 @@ The valley-depth check uses the same Fisher's linear discriminant + multi-bandwi
 
 On gate-pass species, motif features are re-z-scored under mode-separation:
 $$z_{\text{modesep}} = \frac{\text{raw} - \mu_{U2,\text{species}}}{\mu_{U12,\text{species}} - \mu_{U2,\text{species}}}$$
-The three other features (`bp_offset`, `bp_scan_confidence`, `support2`) pass through unchanged. Eligible introns ($z_{5'} \geq 0.30$) are then scored through the second-pass `v5_modesep_aug_C200_g0.001_v2.6` ensemble (126 models, RBF SVM, same architecture as the first pass). Introns with $z_{5'} < 0.30$ cannot reach the U12 threshold regardless of other features, so they retain their first-pass score.
+The three other features (`bp_offset`, `bp_scan_confidence`, `support2`) pass through unchanged. Eligible introns ($z_{5'} \geq 0.30$) are then scored through the second-pass `v5_modesep_aug_C200_g0.001_v2.6` ensemble (42 models as of v2.7.1, RBF SVM, same architecture as the first pass). Introns with $z_{5'} < 0.30$ cannot reach the U12 threshold regardless of other features, so they retain their first-pass score.
 
 `svm_score` in `score_info.iic` is the second-pass probability for `modesep_route == "modesep"` introns and the first-pass probability for `modesep_route == "untouched"` introns.
 
@@ -279,7 +281,7 @@ Each run writes a per-species `.modesep.json` sidecar alongside `score_info.iic`
 {
   "route": "modesep" | "first_pass_fallback",
   "gate_reason": "ok" | "below_n_floor" | "u12_mode_outside_prior_range" | "no_kde_valley" | "degenerate_separation",
-  "quality_tier": "A" | "B" | "C" | "F",
+  "quality_tier": "modesep_strong" | "modesep_standard" | "modesep_weak" | "first_pass_fallback",
   "n_introns": 257123,
   "n_eligible": 24433,
   "n_called_u12": 762,
@@ -355,7 +357,7 @@ The default pretrained model uses **isotonic** calibration.
 
 When `--n-models > 1`, multiple SVMs are trained with different U2-type subsamples:
 
-The v2.7 default bundle ships **two** 126-model RBF SVM ensembles, each built from 3 independent random seeds × 42 sub-models per seed: the first-pass `v4_aug_cluster_aware_2026-05` (classical z-scoring) and the second-pass `v5_modesep_aug_C200_g0.001_v2.6` (mode-separation z-scoring). Each sub-model sees all U12-type references but a different random 75% subset of U2-type references. Final predictions are the mean probability across all sub-models in the active ensemble, and the standard deviation across the second-pass ensemble (`ensemble_sigma`) quantifies model agreement on `modesep_route == "modesep"` introns. (For historical context: the v2.3 default used a single-seed 42-model ensemble in a single-pass pipeline; v2.4 lifted that to a single 126-model ensemble; v2.6 introduced the two-pass mode-separation design.)
+The v2.7.1 default bundle ships **two** 42-model RBF SVM ensembles (single seed group each): the first-pass `v4_aug_cluster_aware_2026-05` (classical z-scoring) and the second-pass `v5_modesep_aug_C200_g0.001_v2.6` (mode-separation z-scoring). Each sub-model sees all U12-type references but a different random 75% subset of U2-type references. Final predictions are the mean probability across all sub-models in the active ensemble, and the standard deviation across the second-pass ensemble (`ensemble_sigma`) quantifies model agreement on `modesep_route == "modesep"` introns. (For historical context: v2.3 used a single-seed 42-model ensemble in a single-pass pipeline; v2.4 lifted that to a single 126-model ensemble; v2.6 introduced the two-pass mode-separation design with 3 seeds × 42 = 126 models per pass; v2.7.1 trimmed back to 1 seed × 42 = 42 models per pass after empirically confirming additional seeds add no measurable refinement — bagged variance saturates by N≈40 under 75%-overlap subsampling.)
 
 ---
 
@@ -365,11 +367,11 @@ The v2.7 default bundle ships two embedded ensembles, both trained on multi-spec
 
 ### First-pass ensemble: `v4_aug_cluster_aware_2026-05`
 
-Cluster-aware corpus rebuild on the multispecies v3 reference set with per-intron SVM scores feeding the cluster-membership augmentation. 126-model RBF SVM ensemble (3 seeds × 42 sub-models), C = 200, γ = 0.001, easy_fraction = 0.75. Operates on classical z-scoring of the 6D feature set.
+Cluster-aware corpus rebuild on the multispecies v3 reference set with per-intron SVM scores feeding the cluster-membership augmentation. 42-model RBF SVM ensemble (single seed, v2.7.1; was 3 seeds × 42 in v2.7.0), C = 200, γ = 0.001, easy_fraction = 0.75. Operates on classical z-scoring of the 6D feature set.
 
 ### Second-pass ensemble: `v5_modesep_aug_C200_g0.001_v2.6`
 
-Trained on `multispecies_corpus_v5_modesep.tsv` (502,921 training rows), with motif features re-z-scored under mode-separation against per-species $\mu_{U12}$ and $\mu_{U2}$ estimates derived from first-pass scores during corpus build. 126-model RBF SVM ensemble (3 seeds × 42 sub-models), same hyperparameters as the first pass (C = 200, γ = 0.001, easy_fraction = 0.75; re-verified via 6-configuration HP sweep against the inherited values, with γ = 0.0001 marginally winning at 50K-row subsample but losing 4 TPs on the full corpus — inherited HPs retained). The PWMs are unchanged from v2.3.
+Trained on `multispecies_corpus_v5_modesep.tsv` (502,921 training rows), with motif features re-z-scored under mode-separation against per-species $\mu_{U12}$ and $\mu_{U2}$ estimates derived from first-pass scores during corpus build. 42-model RBF SVM ensemble (single seed, v2.7.1; was 3 seeds × 42 in v2.7.0), same hyperparameters as the first pass (C = 200, γ = 0.001, easy_fraction = 0.75; re-verified via 6-configuration HP sweep against the inherited values, with γ = 0.0001 marginally winning at 50K-row subsample but losing 4 TPs on the full corpus — inherited HPs retained). The PWMs are unchanged from v2.3.
 
 ### Mode-separation phase 0 derivations
 
@@ -491,7 +493,7 @@ For species with strong U12-type intron populations (valley > 0.5), the adjustme
 
 - `adjusted_score` in `score_info.iic`: the post-adjustment probability (after the v2.7 continuous discount; see below)
 - `rel_score` in `meta.iic` and `score_info.iic`: `adjusted_score - threshold`
-- `type_id` (U12/U2): unchanged — still set by the raw SVM decision boundary
+- `type_id` (U12/U2) in `score_info.iic`: as of v2.7.1, set by `adjusted_score >= 50` (calibrated probability boundary on the final post-discount score). Supersedes the v2.x behavior of using the raw SVM decision boundary on `svm_score`. Note: `meta.iic` column 14 (also called `type_id`) is a legacy field still set at the raw SVM 50% boundary; prefer the `score_info.iic` value
 - `svm_score` in `score_info.iic`: unchanged — still the second-pass ensemble mean (or first-pass on the gate-fail / `modesep_route == "untouched"` path)
 
 ### Configuration
@@ -555,7 +557,7 @@ The default v2.6+ multispecies + mode-separation model generalizes broadly acros
 - Species with extreme GC bias and very small intron pools (where the adaptive `RobustScaler` becomes noisy and the bundled multispecies fallback applies; see [Normalization Modes](#normalization-modes))
 - U12-bearing species with insufficient first-pass U12 candidates to estimate $\mu_{U12}$ confidently — these gate-fail to first-pass scores
 
-For species suspected to fall outside the training distribution, inspect `.modesep.json` quality tier (A/B/C/F) and consider providing custom reference sequences via `intronIC train` if necessary.
+For species suspected to fall outside the training distribution, inspect `.modesep.json` `quality_tier` (`modesep_strong` / `modesep_standard` / `modesep_weak` / `first_pass_fallback`) and consider providing custom reference sequences via `intronIC train` if necessary.
 
 ---
 
@@ -585,7 +587,7 @@ v2.7 sequential timing on commodity hardware (single workstation, NVMe SSD), def
 
 `--in-memory` was not re-measured for v2.7. Based on the v2.4 ratio, in-memory is expected to finish at essentially the same wall time on multi-contig genomes with roughly 2× the peak memory; streaming and in-memory remain bit-identical (covered by `tests/integration/test_streaming_equivalence.py`).
 
-The HomSap wall-time growth from v2.4 (~16 min at `-p 6`) to v2.7 (~40 min at `-p 5`) is dominated by the two-pass mode-separation architecture: both ensembles are 126-model RBF SVMs and the second-pass `v5_modesep_aug` ensemble has substantially more support vectors than the v2.4 single-pass model (~90k total SVs across the ensemble at C = 200, γ = 0.001). The cluster-aware first pass scores every intron; the mode-sep second pass scores only the ~10% that meet the $z_{5'} \geq 0.30$ eligibility floor.
+The HomSap wall-time was ~40 min at `-p 5` under v2.7.0 (126 models per pass). With v2.7.1 (42 models per pass, ~3× faster), expect roughly 13-15 min at the same parallelism, dominated by the two-pass mode-separation architecture itself: both ensembles run; the cluster-aware first pass scores every intron; the mode-sep second pass scores only the ~10% that meet the $z_{5'} \geq 0.30$ eligibility floor. Comparison to single-pass v2.4 (~16 min at `-p 6`) suggests the per-pass cost is now comparable, with the two-pass design accounting for the residual ~2× overhead.
 
 ### Parallelization
 

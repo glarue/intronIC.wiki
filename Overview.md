@@ -2,7 +2,7 @@
 
 `intronIC` is a modular tool for intron extraction and U12-type/U2-type classification. It has two primary uses:
 
-1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a two-pass RBF SVM ensemble pipeline (v2.7 default: first-pass `v4_aug` + second-pass `v5_modesep_aug`, each a 126-model ensemble) on 6 sequence-derived features.
+1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a two-pass RBF SVM ensemble pipeline (v2.7 default: first-pass `v4_aug` + second-pass `v5_modesep_aug`, each a 42-model ensemble) on 6 sequence-derived features.
 2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract`).
 
 intronIC supports multiple input modes:
@@ -61,11 +61,11 @@ intronIC uses a seven-stage pipeline (v2.7):
 
 3. **Adaptive normalizer fit** — Score sampled introns through the corrected PWMs and fit a per-species robust z-scaler (median/IQR) for the first-pass features
 
-4. **First-pass classification** — Score every intron with the 126-model cluster-aware RBF SVM ensemble (`v4_aug`) on 6 features (3 z-scores + support2 + bp_offset + bp_scan_confidence); outputs `first_pass_svm`
+4. **First-pass classification** — Score every intron with the 42-model cluster-aware RBF SVM ensemble (`v4_aug`) on 6 features (3 z-scores + support2 + bp_offset + bp_scan_confidence); outputs `first_pass_svm`
 
 5. **Mode estimation + gate** — Estimate per-species μ_U12 and μ_U2 from soft candidate weights derived from `first_pass_svm`; gate against three checks (n_eff floor, μ_U12 location prior, Fisher-discriminant KDE valley depth)
 
-6. **Second-pass classification (mode-separation)** — On gate-pass, re-z-score motif features so that U2 → 0 and U12 → 1 in every species, then score eligible introns through the 126-model `v5_modesep_aug` ensemble; outputs `svm_score`. On gate-fail, keep first-pass scores and apply the legacy Bayesian valley-depth + ensemble-agreement adjustment (default for U12-absent species)
+6. **Second-pass classification (mode-separation)** — On gate-pass, re-z-score motif features so that U2 → 0 and U12 → 1 in every species, then score eligible introns through the 42-model `v5_modesep_aug` ensemble; outputs `svm_score`. On gate-fail, keep first-pass scores and apply the legacy Bayesian valley-depth + ensemble-agreement adjustment (default for U12-absent species)
 
 7. **Continuous per-intron discount** — Apply a non-positive log-odds penalty for SVM overcalls relative to motif log-LR; outputs `adjusted_score` (the calling column) — see [Technical Details](Technical-algorithm#score-adjustment)
 

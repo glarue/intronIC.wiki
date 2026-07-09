@@ -10,7 +10,7 @@
 
 ## Key Features
 
-- **Two-pass RBF SVM classifier** on a 6D feature set: first-pass cluster-aware ensemble (`v4_aug`) produces candidate weights; second-pass mode-separation ensemble (`v5_modesep_aug`) re-scores eligible introns after per-species recalibration. Both ensembles are 126 models (3 seeds × 42 sub-models). Probability scores (0-100%).
+- **Two-pass RBF SVM classifier** on a 6D feature set: first-pass cluster-aware ensemble (`v4_aug`) produces candidate weights; second-pass mode-separation ensemble (`v5_modesep_aug`) re-scores eligible introns after per-species recalibration. Both ensembles are 42 models (single seed group as of v2.7.1; was 3 seeds × 42 in v2.7.0). Probability scores (0-100%).
 - **Per-species mode-separation z-scoring** pins the U2 mode to z=0 and the U12 mode to z=1 in every species, so a single trained boundary works across eukaryotic diversity (plant recall: AmbTri 90% → 100%, OrySat 94% → 100%)
 - **Three-check gate** (n_eff floor + μ_U12 location prior + Fisher-discriminant KDE valley depth) protects against the failure modes of per-species recalibration; U12-absent species fall back to first-pass scores cleanly
 - **Continuous per-intron discount (v2.7+)** writes an `adjusted_score` column that penalizes SVM overcalls relative to motif log-LR; preserves IPA-validated TPs while suppressing long-tail false positives

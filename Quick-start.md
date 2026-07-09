@@ -212,7 +212,7 @@ Reference run on **Homo sapiens GRCh38.p13 + NCBI RefSeq GFF**, classifying 257k
 
 `--in-memory` was not re-measured for v2.7; based on the v2.4 ratio it is expected to finish at essentially the same wall time on multi-contig genomes with roughly 2× the peak memory. Streaming and in-memory remain bit-identical (covered by integration tests).
 
-**Note on v2.6+ runtime.** Mode-separation requires two SVM passes per intron (a first-pass cluster-aware classifier produces the candidate weights used to estimate per-species U12/U2 modes; a second-pass mode-separation classifier then re-scores eligible introns). Both ensembles are 126-model. This roughly doubles SVM compute compared to the single-pass v2.4 default, which is the main reason HomSap wall time grew from ~16 min (v2.4) to ~40 min (v2.7) at similar parallelism.
+**Note on v2.6+ runtime.** Mode-separation requires two SVM passes per intron (a first-pass cluster-aware classifier produces the candidate weights used to estimate per-species U12/U2 modes; a second-pass mode-separation classifier then re-scores eligible introns). Both ensembles are 42-model as of v2.7.1 (were 126 in v2.7.0). HomSap wall time on the v2.7.1 bundle is roughly 3× faster than on v2.7.0 (~13-15 min vs ~40 min at `-p 5`); the two-pass architecture itself accounts for the remaining ~2× overhead vs the single-pass v2.4 default (~16 min at `-p 6`).
 
 ### Scaling
 
@@ -221,4 +221,4 @@ Memory and runtime scale with the number of annotated introns rather than genome
 - **Non-model genomes** (typical): ~1-5 GB peak, ~3-10 min (`-p 8`)
 - **Small test datasets**: well under 1 GB, ~1-3 min
 
-These estimates are for **classification with the default v2.7 bundle** (two 126-model RBF SVM ensembles: first-pass `v4_aug_cluster_aware` + second-pass `v5_modesep_aug`). Model training with `intronIC train` can take significantly longer (minutes to hours) depending on configuration. Using more parallel processes (`-p N`) reduces runtime in the scoring phase but extraction is largely I/O-bound.
+These estimates are for **classification with the default v2.7.1 bundle** (two 42-model RBF SVM ensembles, single seed group each: first-pass `v4_aug_cluster_aware` + second-pass `v5_modesep_aug`). Model training with `intronIC train` can take significantly longer (minutes to hours) depending on configuration. Using more parallel processes (`-p N`) reduces runtime in the scoring phase but extraction is largely I/O-bound.

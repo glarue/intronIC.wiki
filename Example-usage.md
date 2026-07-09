@@ -81,7 +81,7 @@ GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
 
 ℹ Streaming mode: processing per-contig
 ℹ Loading pretrained model from /home/glarue/code/intronIC/src/intronIC/data/default_pretrained.model.pkl
-Loaded two-pass mode-separation bundle (first-pass v4_aug_cluster_aware + second-pass v5_modesep_aug; 126 models per ensemble, 3 seeds × 42 sub-models)
+Loaded two-pass mode-separation bundle (first-pass v4_aug_cluster_aware + second-pass v5_modesep_aug; 42 models per ensemble as of v2.7.1, single seed group)
 Adaptive normalizer fit: scoring introns through PWMs to fit RobustScaler
 ℹ Loading PWM matrices
 ℹ Indexing annotation: GCF_000001405.40_GRCh38.p14_genomic.gff.gz
