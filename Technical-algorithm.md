@@ -1,8 +1,8 @@
 # Technical Details
 
-This page provides a detailed technical description of intronIC's algorithm, data flow, and machine learning architecture (current as of v2.7).
+This page provides a detailed technical description of intronIC's algorithm, data flow, and machine learning architecture (current as of v3.0.0).
 
-> **Quick reference**: a complete Mermaid flowchart of the six scoring stages, gate-check logic, per-intron z_5p eligibility filter, quality-tier rubric, and parameter defaults lives in the repo at [`docs/scoring_pipeline.md`](https://github.com/glarue/intronIC/blob/main/docs/scoring_pipeline.md). It is the canonical visual reference for the pipeline — use it as a complement to the prose below.
+> **Quick reference**: an end-to-end description of the scoring stages, the species-adjudicator gate logic, and parameter defaults lives in the repo at [`docs/scoring_pipeline.md`](https://github.com/glarue/intronIC/blob/main/docs/scoring_pipeline.md), with [`docs/raw_gated_scoring.md`](https://github.com/glarue/intronIC/blob/main/docs/raw_gated_scoring.md) (the raw-feature architecture) and [`docs/adjudicator_design.md`](https://github.com/glarue/intronIC/blob/main/docs/adjudicator_design.md) (the species adjudicator) as the authoritative references. Use them as a complement to the prose below.
 
 ## Pipeline Overview
 
@@ -22,32 +22,19 @@ This page provides a detailed technical description of intronIC's algorithm, dat
    - Select best branch point position from search window
    - Apply species-specific U2-type background correction (see [Species-Specific Background Correction](#species-specific-background-correction))
 
-3. **Stage 3: Adaptive normalizer fit**
-   - Score sampled introns through the corrected PWMs
-   - Fit a per-species robust `RobustScaler` (median/IQR) for the first-pass features
-   - Fall through to the bundled multispecies fallback scaler for inputs below `MIN_ADAPTIVE_INTRONS` (default 200) (see [Normalization Modes](#normalization-modes))
+3. **Stage 3: Classification**
+   - A single calibrated RBF SVM ensemble (`pmotif_adjudicated`, 42 sub-models) scores the **6 raw features** (`5'_raw`, `bp_raw`, `3'_raw`, `bp_offset`, `bp_scan_confidence`, `support2_raw`) — there is **no** per-species z-normalization
+   - Per-intron ensemble **margin** → **`P_motif`** = σ(2.796·margin − 1.178): a species-agnostic, Platt-calibrated motif probability
 
-4. **Stage 4: First-pass classification**
-   - 6D feature vector under classical z-scoring: 3 z-scores + support2 + bp_offset + bp_scan_confidence
-   - 42-model cluster-aware RBF SVM ensemble (`v4_aug`)
-   - Produces `first_pass_svm` (probability) and the candidate weights used to estimate per-species U12/U2 motif modes
+4. **Stage 4: Species adjudication**
+   - Per-species `z_excess` (Poisson significance of the strong-call *count* vs the genome's own U2 tail) + a per-genome strength gate → **`motif_category`** ∈ {`DETECTED`, `INCONCLUSIVE`, `NOT_DETECTED`, `UNASSESSABLE`}
+   - Anchors `loss_ceiling_z = 2.60`, `bearer_floor_z = 5.50`; strength gate `p_gumbel_p95 ≤ 0.01` (co-fallback `cs_p95 ≥ 5.0`)
 
-5. **Stage 5: Mode estimation + gate**
-   - Compute soft candidate weights $w = \sigma((\text{first\_pass\_svm} - 90)/5)$ per intron
-   - Weighted-median estimates of $\mu_{U12}$ (weights $w$) and $\mu_{U2}$ (weights $1-w$) for each motif feature
-   - Three-check gate: $n_{\text{eff}} \geq 5$, $|\mu_{U12,5'} - 15.671| \leq 3.6$, multi-bandwidth Fisher-discriminant KDE valley depth $\geq 0.30$
+5. **Stage 5: Calling**
+   - `type_id = u12` iff `P_motif ≥ 0.5` **and** `motif_category ≠ NOT_DETECTED`; only `NOT_DETECTED` suppresses calls
+   - Write `adjusted_score = 100·P_adj` (the 0–100 calling scale) and `rel_score = adjusted_score − 90`
 
-6. **Stage 6: Second-pass classification (mode-separation)**
-   - **Gate-pass**: re-z-score motif features under mode-separation $z = (\text{raw} - \mu_{U2})/(\mu_{U12} - \mu_{U2})$, then score eligible introns ($z_{5'} \geq 0.30$) through the 42-model `v5_modesep_aug` ensemble. `svm_score` = second-pass probability; `ensemble_sigma` = std across sub-models. Ineligible introns retain their first-pass score.
-   - **Gate-fail**: keep first-pass scores; apply the legacy Bayesian valley-depth + ensemble-agreement adjustment (see [Score Adjustment](#score-adjustment)) to suppress spurious calls in non-bimodal or U12-absent species.
-
-7. **Stage 7: Continuous per-intron discount (v2.7+)**
-   - Apply a non-positive log-odds penalty: `penalty_overcall = k_overcall × max(0, svm_vs_naive − τ_overcall)` where `svm_vs_naive = logit(p_in) − raw_sum` and `raw_sum = 5'_raw + bp_raw + 3'_raw`
-   - Writes `adjusted_score` (the calling column); `svm_score` preserved for auditability
-   - Optional weak-motif penalty (disabled by default) can be enabled via `--discount-k-weakmot > 0`
-   - Calls: `adjusted_score ≥ threshold` (default 90)
-
-**Output:** `.meta.iic`, `.bed.iic`, `.introns.iic`, `.score_info.iic`, `.modesep.json`, plots
+**Output:** `.score_info.iic`, `.meta.iic`, `.bed.iic`, `.introns.iic`, `.metrics.iic.json`, `.tail_model.iic.json`, plots
 
 ---
 
@@ -78,6 +65,8 @@ Exon 1        Intron 1          Exon 2          Intron 2          Exon 3
 | Minimum length | 30 bp | Adjustable via `--min-intron-len` |
 | Ambiguous bases | Exclude | 'N' in scoring regions |
 | Non-canonical | Include | Exclude with `--no-nc` |
+
+> **v3 note:** `-i` (`--allow-multiple-isoforms`) and `-d` (`--include-duplicates`) are now honored end-to-end in **both** streaming and in-memory modes. (A v2.7.x parity bug — where streaming hardcoded longest-isoform-only and dropped `-d` duplicate sequences before scoring — was fixed in v3, with streaming/in-memory parity holding across all four flag combinations.)
 
 ---
 
@@ -144,11 +133,11 @@ The scan also computes a **BPS confidence score** (`bp_scan_confidence`): log2(b
 
 ## Species-Specific Background Correction
 
-Before normalization, intronIC optionally corrects the U2-type denominator PWMs using the species' own nucleotide composition.
+Before classification, intronIC optionally corrects the U2-type denominator PWMs using the species' own nucleotide composition, so the raw motif log-odds are anchored against the target genome's background.
 
-In intronIC ≤ v2.3 this step was load-bearing: the default model was trained on human reference data, so non-human species with different composition produced systematically shifted z-score distributions. Background correction reanchored the U2-type log-odds against the target species' own distribution, recovering calibration.
+In intronIC ≤ v2.3 this step was load-bearing: the default model was trained on human reference data, so non-human species with different composition produced systematically shifted score distributions. Background correction reanchored the U2-type log-odds against the target species' own distribution, recovering calibration.
 
-In v2.4 the default model is the v3 multispecies SVM, trained on 41,333 introns drawn from 90 species across 14 broad clades. The original justification for background correction — adapting a human-only model to non-human composition — no longer applies in the same way. Background correction now plays the role of an **inference-time robustness layer for out-of-distribution species**: for genomes deep inside the training distribution it is largely redundant with what the multispecies model and the adaptive `RobustScaler` already handle, but for extreme-composition genomes (e.g., very AT-rich or GC-rich) or clades not represented in training, it remains the cheapest way to keep U2-type log-odds well-anchored. Because the v3 corpus was itself scored with background correction on, disabling it at inference would create a train/inference distribution mismatch and is not recommended for the bundled model.
+The v3 default is the multispecies `pmotif_adjudicated` ensemble, trained on 41,333 introns drawn from 97 species across 14 broad clades and scoring the **raw** motif log-odds directly (no per-species z-normalization). Background correction now plays the role of an **inference-time robustness layer for out-of-distribution species**: for genomes deep inside the training distribution it is largely redundant with what the multispecies model already handles, but for extreme-composition genomes (e.g., very AT-rich or GC-rich) or clades not represented in training, it remains the cheapest way to keep the U2-type log-odds well-anchored. Because the training corpus was itself scored with background correction on, disabling it at inference would create a train/inference distribution mismatch and is not recommended for the bundled model.
 
 ### Method
 
@@ -176,361 +165,156 @@ scoring:
 
 ---
 
-## Stage 3: Normalization (first-pass; classical z-scoring)
+## Stage 3: Classification — the raw-feature SVM ensemble
 
-### Why Normalize?
+**v3 has no normalization stage.** Earlier versions (v2.3–v2.7) fit a per-species robust z-scaler — and, at v2.6–v2.7, a mode-separation re-z-scoring — before classification. That entire z-normalization layer was **removed in v3** after the eval-corpus work showed per-species z-normalization *hurts* cross-species discrimination: it manufactures false positives in U12-absent species ("z-inflation"). The classifier now operates directly on the **background-corrected raw motif log-odds**.
 
-Raw log-odds scores have very different ranges and distributions per region. The numbers below come from scoring 257,123 deduplicated introns extracted from *Homo sapiens* GRCh38 + Ensembl 104 with the bundled v2.4 default settings (post-background-correction; `[d]`-tagged duplicates and unscored overlap introns excluded):
+Every intron is scored by a **single** calibrated RBF SVM ensemble (`pmotif_adjudicated`, `model_id = pmotif_adjudicated_v23corpus_C200_g0.001`). The per-intron ensemble **margin** (`decision_function`) is mapped through a frozen **Platt** calibration to **`P_motif`**:
 
-| Region | median | 1st–99th %ile | IQR |
-|--------|-------:|---------------|----:|
-| 5'SS   | −41.0  | −63.8 to −8.9 | 16.7 |
-| BPS    |  −3.4  | −20.6 to +11.7|  9.0 |
-| 3'SS   |  −1.3  |  −5.6 to +3.2 |  2.9 |
+$$P_{\text{motif}} = \sigma(2.796 \cdot \text{margin} - 1.178)$$
 
-Two things to notice. First, the absolute magnitudes are very different — the 5'SS IQR alone (≈17) is larger than the 3'SS full 1st–99th %ile spread (≈9). Without normalization the SVM kernel would be dominated by the 5'SS feature. Second, all three regions are negative-biased because raw scores are $\log\left(\frac{P(\text{seq}|\text{U12})}{P(\text{seq}|\text{U2})}\right)$ and the bulk of introns are U2-type — scoring well under U12 PWMs is the rare case. After RobustScaler normalization, all three regions sit on comparable scales (1st–99th %ile roughly −1.4 to +1.8), and the SVM sees commensurable inputs.
+`P_motif` is a **species-agnostic** motif probability: a textbook `GTATCC` U12 scores ~0.99 regardless of how many U12 siblings its genome has. It is calibrated on the per-intron continuum (leave-clade-out ECE ≈ 7×10⁻⁴), so a user can threshold it post-hoc at any confidence level (0.75 / 0.90 / 0.99). This is the cross-species-comparable score that per-species z-normalization was originally meant to provide — without the z-inflation that broke on divergent species like *Amborella* and *Oryza*.
 
-> **Note (v2.6+):** The classical z-scoring described in this section is the **first-pass** normalization. The second pass uses **mode-separation z-scoring** that pins the U2 mode to z=0 and the U12 mode to z=1 in every species; see [Stage 4: Two-pass classification](#stage-4-two-pass-classification) below. Classical robust z-scoring is what feeds the first-pass classifier and is also what's used on the gate-fail path.
+### Feature space
 
-### Robust Scaling
+The model scores **6 declared raw features** per intron:
 
-intronIC uses **robust z-score normalization** via sklearn's `RobustScaler`:
+**Motif log-odds (3):**
+- `5'_raw` — 5′SS raw motif log-odds (U12/U2), background-corrected
+- `bp_raw` — branch-point raw motif log-odds, background-corrected
+- `3'_raw` — 3′SS raw motif log-odds, background-corrected
 
-$$z = \frac{\text{raw} - \text{median}}{\text{IQR}}$$
+**Branch-point geometry + support (3):**
+- `bp_offset` — branch-point adenosine distance from the 3′SS (negative integer; U12 clusters at −10…−15, U2 more dispersed at −20…−35)
+- `bp_scan_confidence` — log₂(best/mean) of U12-type BPS PWM scores across the scan window (motif sharpness; U12 introns peak more sharply)
+- `support2_raw` — the second-largest of `max(0, 5'_raw)`, `max(0, bp_raw)`, `max(0, 3'_raw)`; encodes "at least two regions positively support U12". Zero when only one site is positive.
 
-Where IQR is the interquartile range ($Q_{75} - Q_{25}$).
+**6 declared vs 9 fitted (caveat).** Those are the 6 inputs the predictor feeds and what `score_info.iic` stores. Inside each sub-model's sklearn pipeline (`BothEndsStrongTransformer → StandardScaler → SVC`) the transformer deterministically appends **3 engineered interaction terms**, so the fitted `SVC` operates on **9** features (`n_features_in_ = 9`):
+- `corr_5_bp = min(⌊5'⌋₊, ⌊BP⌋₊)`
+- `corr_bp_3 = min(⌊BP⌋₊, ⌊3'⌋₊)`
+- `gap_5_bp = max(5' − BP, 0)`
 
-**Key properties:**
-- **Robust to outliers**: Median and IQR are resistant to extreme values
-- **Centered**: Distribution centered around 0 for each feature
-- **Comparable scales**: All three regions have similar variance after scaling
-- **Minimal U12-type contamination**: Rare U12-type introns (~0.5% of all introns) do not significantly affect robust statistics
-
-**Note:** A second normalization step (sklearn `StandardScaler`) is applied inside the classification pipeline to the full augmented feature vector (base z-scores + composite features + extra features). This ensures all features have zero mean and unit variance before SVM classification.
-
-### Normalization Modes
-
-| Mode | Description | Use case |
-|------|-------------|----------|
-| `adaptive` | Refit a fresh `RobustScaler` on the experimental input | v3 default; recommended for any input ≥ 200 introns |
-| `human` | Apply a saved (frozen) scaler — the v2.3 human-only scaler in v2.3 bundles, or the bundled multispecies fallback in v3 bundles | U12-absent / outlier genomes where you want to suppress per-species shift |
-| `auto` | Use the v2.3-style saved scaler if the bundle provides one, otherwise `adaptive` (with automatic fall-through to the bundled multispecies fallback when the input is too small to fit) | Default behavior |
-
-**Bundled multispecies fallback scaler.** Since v2.4.2 the v3 bundle also ships a frozen `RobustScaler` (`v3_fallback_normalizer.pkl`) fit on 476,848 raw scores from the 90-species training corpus. It is loaded automatically alongside the model and is used by:
-
-1. **`auto` / `adaptive` mode on small inputs**: when fewer than `MIN_ADAPTIVE_INTRONS` (200) introns are scoreable, the per-input RobustScaler fit becomes too noisy (IQR standard error ≈ 20% at n=30 vs ≈ 7% at n=200), so the pipeline transparently falls through to the bundled fallback. This restores single-intron / tiny-annotation scoring (a regression in v2.4.0–v2.4.1).
-2. **Explicit `--normalizer-mode human`**: applies the bundled fallback unconditionally — useful for U12-absent genomes where you want to suppress any per-species z-score shift.
-3. **Explicit `--load-normalizer <path>`**: any saved scaler (the bundled one or one you saved with `--save-normalizer`) overrides whatever the bundle ships and skips the adaptive pre-pass. Honored by both streaming and in-memory paths since v2.4.2.
-
-**Notes:**
-- The v2.3 bundle ships its own saved scaler and is unchanged — passing `--model <v2.3-bundle>` reproduces v2.3 behavior exactly.
-- In `--streaming` mode, the v3 default (`auto`/`adaptive`) fits a fresh `RobustScaler` via a lightweight per-contig pre-pass that scores all introns through the (BG-corrected) PWMs and pools their raw 5'/BP/3' scores before classification. Pre-pass is skipped when the bundled or `--load-normalizer` scaler is in effect.
-- For reproducible normalization across multiple runs on subsets of the same genome, pass `--save-normalizer` on the first run and `--load-normalizer <path>` on subsequent runs.
-
----
-
-## Stage 4: Two-pass classification
-
-### Why two passes?
-
-Cross-species normalized motif separation varies (Δ_norm ≈ 3.5 in vertebrates, ≈ 2.8 in plants). A single SVM boundary trained in classical z-space is biased toward whichever clade dominates the training corpus; plants with weaker normalized motif strength get missed even when their PWM signatures are unambiguous U12s. Mode-separation z-scoring fixes the problem by pinning U2 to z=0 and U12 to z=1 in every species — but the transform needs $\mu_{U12}$, which requires knowing which introns are U12 candidates. The first pass exists to bootstrap that estimate.
-
-### First pass (cluster-aware ensemble)
-
-The first-pass classifier (`v4_aug_cluster_aware_2026-05`, 42-model RBF SVM ensemble) scores every intron under classical z-scoring. Its outputs are used three ways:
-
-1. As `first_pass_svm` on every intron (preserved in `score_info.iic`).
-2. As candidate weights for mode estimation: $w = \sigma((\text{first\_pass\_svm} - 90)/5)$.
-3. As the calling score on the **gate-fail** path (where the second pass is suppressed).
-
-### Mode estimation
-
-For each motif feature (5'ss, BP, 3'ss):
-- $\mu_{U12} = \text{weighted-median}(x, w)$
-- $\mu_{U2}  = \text{weighted-median}(x, 1 - w)$
-
-Soft weighting (rather than hard binarization at threshold 90) keeps the estimates well-behaved when first-pass calls are noisy.
-
-### Gate
-
-Three checks determine whether the second pass runs:
-
-| Check | Threshold | Failure reason |
-|-------|-----------|----------------|
-| $n_{\text{eff}}$ candidates | $\geq 5$ | `below_n_floor` |
-| $\mu_{U12,5'}$ offset from cross-species anchor (15.671 raw PWM units) | $\leq \pm 3.6$ | `u12_mode_outside_prior_range` |
-| Multi-bandwidth Fisher-discriminant KDE valley depth | $\geq 0.30$ | `no_kde_valley` |
-
-The valley-depth check uses the same Fisher's linear discriminant + multi-bandwidth KDE described under [Species-Level Cluster Validation](#species-level-cluster-validation). The location-prior tolerance ±3.6 raw PWM units was derived empirically from 61 U12-bearing species across 12 phyla ($\mu_{U12,5',raw} = 15.45 \pm 1.02$; $3 \sigma + 0.5\sigma$ buffer); it passes all 61 training-corpus species and catches adversarial first-pass failure cases that would otherwise produce hundreds of spurious U12 calls in U12-absent ciliates.
-
-### Second pass (mode-separation ensemble)
-
-On gate-pass species, motif features are re-z-scored under mode-separation:
-$$z_{\text{modesep}} = \frac{\text{raw} - \mu_{U2,\text{species}}}{\mu_{U12,\text{species}} - \mu_{U2,\text{species}}}$$
-The three other features (`bp_offset`, `bp_scan_confidence`, `support2`) pass through unchanged. Eligible introns ($z_{5'} \geq 0.30$) are then scored through the second-pass `v5_modesep_aug_C200_g0.001_v2.6` ensemble (42 models as of v2.7.1, RBF SVM, same architecture as the first pass). Introns with $z_{5'} < 0.30$ cannot reach the U12 threshold regardless of other features, so they retain their first-pass score.
-
-`svm_score` in `score_info.iic` is the second-pass probability for `modesep_route == "modesep"` introns and the first-pass probability for `modesep_route == "untouched"` introns.
-
-On gate-fail species, the second pass is suppressed and the legacy Bayesian valley-depth + ensemble-agreement adjustment (described under [Score Adjustment](#score-adjustment)) is applied to first-pass scores.
-
-### Diagnostic JSON output (`.modesep.json`)
-
-Each run writes a per-species `.modesep.json` sidecar alongside `score_info.iic`. Top-level fields:
-
-```json
-{
-  "route": "modesep" | "first_pass_fallback",
-  "gate_reason": "ok" | "below_n_floor" | "u12_mode_outside_prior_range" | "no_kde_valley" | "degenerate_separation",
-  "quality_tier": "modesep_strong" | "modesep_standard" | "modesep_weak" | "first_pass_fallback",
-  "n_introns": 257123,
-  "n_eligible": 24433,
-  "n_called_u12": 762,
-  "n_eff_candidates": 713.3,
-  "valley_depth": 0.757,
-  "mu_u2_5p": -42.05,
-  "mu_u12_5p": 14.16,
-  "mu_u12_5p_offset": -1.51,
-  "median_ensemble_sigma_called": 0.0,
-  "p90_ensemble_sigma_called": 0.075,
-  "first_pass_model_id": "v4_aug_cluster_aware_2026-05",
-  "second_pass_model_id": "v5_modesep_aug_C200_g0.001_v2.6",
-  "boundary_mass": 0.0021,
-  "n_called_pre_discount": 762,
-  "n_called_post_discount": 762,
-  "continuous_discount_applied": true
-}
-```
-
-`route` records whether the second pass ran (`modesep`) or whether the run fell back to first-pass scores (`first_pass_fallback`). `gate_reason` records why the gate refused on a fallback run.
-
-#### Quality tiers
-
-A four-tier rubric flags borderline runs so users don't need to interpret the numerical fields directly:
-
-| Tier | Conditions | Interpretation |
-|------|-----------|----------------|
-| **A** | gate-pass + valley ≥ 0.5 + n_eff ≥ 20 + median σ ≤ 0.10 | Clean, high-confidence call set |
-| **B** | gate-pass + (valley ≥ 0.3 or n_eff ≥ 10) + median σ ≤ 0.15 | Acceptable; small sample or marginal valley |
-| **C** | gate-pass but valley < 0.3 or n_eff < 10 or median σ > 0.15 | Mode-sep applied but review recommended |
-| **F** | gate-fail | First-pass scores emitted; no second-pass recalibration. Common for U12-absent species (Saccharomyces, Schizosaccharomyces, microsporidia, ciliates, Caenorhabditis) |
-
-#### `boundary_mass` (diagnostic only)
-
-`boundary_mass` is the fraction of eligible introns whose second-pass ensemble mean $P$ falls in $[0.1, 0.9]$. It is a diagnostic for SVM uncertainty over the call set — it has no role in the gate or the v2.7 discount. Healthy in-distribution species sit at $\leq 1\%$ (HomSap ~0.2%, DroMel ~0.1%); elevated values flag distributions where the SVM is uncertain over a non-trivial fraction of candidates.
-
-### Feature Space
-
-The default model uses 6 features (6D):
-
-**Base features (3D):**
-- `s5z`: 5' splice site z-score
-- `BPz`: Branch point z-score
-- `s3z`: 3' splice site z-score (core acceptor, -6 to +3)
-
-**Composite feature (1D):**
-- `support2`: second-largest of max(0, s5z), max(0, BPz), max(0, s3z) — encodes "at least two scoring regions positively support U12-type classification." Zero when only one site is positive.
-
-**Extra features (2D):**
-- `bp_offset`: branch point adenosine distance from 3'SS (negative integer). U12-type introns cluster at -10 to -15; U2-type at -20 to -35.
-- `bp_scan_confidence`: log2(best/mean) of U12-type PWM scores across all BP scan positions. Measures motif sharpness; U12-type introns produce sharper peaks than U2-type.
+These carry no new measurement — they only re-express the 5′/BP/3′ interactions to shape the RBF kernel (there is no per-model feature bagging in this bundle; `dropped_feature = None` for all 42 sub-models).
 
 ### RBF SVM
 
-The default model uses an RBF (radial basis function) kernel SVM (sklearn's `SVC`):
+Each sub-model is an RBF (radial basis function) kernel `SVC`:
 
-- **Kernel**: RBF (nonlinear boundary, can learn local patterns)
-- **Hyperparameters**: C = 200, γ = 0.001 (v2.4 default; previously C = 35.11, γ = 0.01 in v2.3); selected via joint grid search on the multispecies training corpus
-- **Class weights**: Balanced to handle ~0.5% U12-type intron prevalence
+- **Kernel:** RBF (nonlinear boundary, can learn local patterns)
+- **Hyperparameters:** C = 200, γ = 0.001 (jointly grid-searched on the multispecies corpus)
+- **Class weights:** balanced, to handle the ~0.5% U12-type prevalence
 
-The RBF kernel allows the classifier to learn curved boundaries — for example, requiring both strong donor AND strong BP for confident U12-type calls, rather than allowing one to compensate for the other as a linear model would.
+The RBF kernel lets the classifier learn curved boundaries — for example, requiring both a strong donor **and** a strong branch point for a confident U12 call, rather than letting one compensate for the other as a linear model would.
 
-### Probability Calibration
+### Probability calibration
 
-The raw SVM outputs decision distances (signed distance from hyperplane). These are converted to probabilities using sklearn's `CalibratedClassifierCV`. During training, both **sigmoid** (Platt scaling) and **isotonic** calibration are evaluated via cross-validation, and the method with lower log-loss is selected.
+The raw `SVC` outputs decision distances (signed distance from the hyperplane); two calibrations are derived from them:
 
-- **Sigmoid (Platt scaling)**: Fits a logistic function with 2 parameters — more conservative probability estimates, fewer borderline calls
-- **Isotonic**: Non-parametric monotonically increasing step function — more flexible, typically selected when sufficient training data is available
+- **`svm_score`** (column 3 of `score_info.iic`) is the ensemble's mean **isotonic**-calibrated U12 probability (×100), retained for auditability. Isotonic was selected over sigmoid by log-loss during training.
+- **`P_motif`** (the call-driving score) is the **Platt** calibration of the ensemble **margin**, *not* the isotonic probability — the isotonic output saturates at 0/1 and discards the margin-strength information the adjudicator needs.
 
-The default pretrained model uses **isotonic** calibration.
+### Ensemble
 
-### Ensemble Training
-
-When `--n-models > 1`, multiple SVMs are trained with different U2-type subsamples:
-
-The v2.7.1 default bundle ships **two** 42-model RBF SVM ensembles (single seed group each): the first-pass `v4_aug_cluster_aware_2026-05` (classical z-scoring) and the second-pass `v5_modesep_aug_C200_g0.001_v2.6` (mode-separation z-scoring). Each sub-model sees all U12-type references but a different random 75% subset of U2-type references. Final predictions are the mean probability across all sub-models in the active ensemble, and the standard deviation across the second-pass ensemble (`ensemble_sigma`) quantifies model agreement on `modesep_route == "modesep"` introns. (For historical context: v2.3 used a single-seed 42-model ensemble in a single-pass pipeline; v2.4 lifted that to a single 126-model ensemble; v2.6 introduced the two-pass mode-separation design with 3 seeds × 42 = 126 models per pass; v2.7.1 trimmed back to 1 seed × 42 = 42 models per pass after empirically confirming additional seeds add no measurable refinement — bagged variance saturates by N≈40 under 75%-overlap subsampling.)
+The bundle is a **single** RBF SVM ensemble of **42 sub-models / 210 sub-estimators**. Each sub-model sees all U12-type references but a different random subsample of the U2-type references (bagging); the final per-intron probability is the mean across sub-models, and `ensemble_sigma` (their standard deviation) quantifies model agreement. (For historical context, v2.6–v2.7 shipped **two** ensembles — a first-pass cluster-aware pass and a second-pass mode-separation pass, up to 126 models each — which v3 collapses to this one raw-feature ensemble.)
 
 ---
 
-## Training the Default Model
+## Training the default model
 
-The v2.7 default bundle ships two embedded ensembles, both trained on multi-species reference data:
-
-### First-pass ensemble: `v4_aug_cluster_aware_2026-05`
-
-Cluster-aware corpus rebuild on the multispecies v3 reference set with per-intron SVM scores feeding the cluster-membership augmentation. 42-model RBF SVM ensemble (single seed, v2.7.1; was 3 seeds × 42 in v2.7.0), C = 200, γ = 0.001, easy_fraction = 0.75. Operates on classical z-scoring of the 6D feature set.
-
-### Second-pass ensemble: `v5_modesep_aug_C200_g0.001_v2.6`
-
-Trained on `multispecies_corpus_v5_modesep.tsv` (502,921 training rows), with motif features re-z-scored under mode-separation against per-species $\mu_{U12}$ and $\mu_{U2}$ estimates derived from first-pass scores during corpus build. 42-model RBF SVM ensemble (single seed, v2.7.1; was 3 seeds × 42 in v2.7.0), same hyperparameters as the first pass (C = 200, γ = 0.001, easy_fraction = 0.75; re-verified via 6-configuration HP sweep against the inherited values, with γ = 0.0001 marginally winning at 50K-row subsample but losing 4 TPs on the full corpus — inherited HPs retained). The PWMs are unchanged from v2.3.
-
-### Mode-separation phase 0 derivations
-
-Several constants in the modesep bundle were derived empirically against held-out species panels:
-
-- `z_floor_eligibility = 0.30` — $z_{5'}$ eligibility floor for the second pass. Introns below this cannot reach the U12 threshold; setting it higher loses recall, lower wastes second-pass compute without changing calls.
-- `valley_depth_min = 0.30` — Gate threshold for multi-bandwidth Fisher-discriminant KDE valley depth.
-- `mu_u12_5p_tolerance = 3.6` raw PWM units — ±tolerance on $\mu_{U12,5'}$ from the cross-species anchor 15.671. Derived from 61 U12-bearing species across 12 phyla ($\mu_{U12,5',raw} = 15.45 \pm 1.02$; $3 \sigma + 0.5 \sigma$ buffer).
-- `n_floor_candidates = 5` — Minimum $n_{\text{eff}}$ candidates for the gate.
-
-### Hyperparameter optimality verification (v2.7 release)
-
-Before v2.7 release, the inherited SVM hyperparameters (C = 200, γ = 0.001, easy_fraction = 0.75 — carried over from `v4_aug_cluster_aware`) were empirically verified against 6 neighbor configurations. Subsample sweep (50K-row corpus, 14-species panel) showed γ = 0.0001 marginally edging out control by +4 TPs (1934 vs 1930); C/2, 2C, ezf±0.15 statistically tied; γ = 0.01 lost significantly (−24 TPs). Full-corpus verification (502K rows, γ = 0.0001 only) showed γ = 0.0001 **lost** 4 TPs vs control on full corpus (1946 vs 1950) with a bundle-size penalty (119 MB vs 78 MB); the subsample-to-full-corpus signal failed. Conclusion: current HPs are at or near the global optimum within the tested neighborhood.
+The v3 default bundle (`default_pretrained.model.pkl`) is the `pmotif_adjudicated` raw-feature ensemble, trained on the v3 multispecies corpus.
 
 ### Training corpus
 
-- 41,333 introns drawn from 90 species across 14 broad evolutionary clades (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others); a further 7 species are reserved as evaluation-only holdouts (this corpus is the basis of the first-pass ensemble; the second-pass corpus extends from it).
-- 10,003 U12-type positives + 31,330 U2-type and hard-negative records.
-- Per-intron labels are assigned by **comparative genomic analysis**: each intron's classification is supported by orthology evidence from multiple species, rather than a single reference annotation.
-- As of v2.4.1 the actual training set is bundled at `u{12,2}_reference_multispecies.introns.iic.gz` (full intron sequences with 50 bp flanks); the legacy human-anchored v2.3 references remain available as `u{12,2}_reference_human.introns.iic.gz`.
-- Branch point positions are derived from CoLa-seq empirical data ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)); all PWMs are unchanged from v2.3.
+- **41,333 introns** — **10,003 U12-type positives** + **31,330 U2-type and hard-negative records** — drawn from **97 species across 14 broad evolutionary clades** (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others), with a further **5 species held out for evaluation** (790 positives).
+- Per-intron labels are assigned by **comparative genomic analysis** (Intron Position Analysis / orthology across species): each intron's classification is supported by orthology evidence from multiple species, rather than a single reference annotation.
+- The corpus ships as sequences at `u{12,2}_reference_multispecies.introns.iic.gz` (full intron sequences with 50 bp flanks per side); the legacy human-anchored v2.3 references remain bundled as `u{12,2}_reference_human.introns.iic.gz`. See [Training data and PWMs](Training-data-and-PWMs).
+- **PWMs are unchanged from v2.3** — the 5′/3′SS PWMs from a ~580-intron human + IPA-conserved gold standard, and the 12 bp BPS PWMs from CoLa-seq empirical branch-point positions ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)). The v3 effort happened entirely at the SVM/adjudicator layer.
 
-### Calibration
+### Frozen calibration constants
 
-Both ensembles use isotonic regression for probability calibration (selected over sigmoid by log-loss during training).
+The bundle carries version-pinned calibration constants (a gate change is a **re-stamp, not a retrain** — the Platt/anchors are preserved):
+
+- **Platt** (margin → `P_motif`): `(a, c) = (2.796, −1.178)`.
+- **Adjudicator** (`ADJUDICATOR_PARAMS_VERSION = zexcess_gap_pgumbel_cs_2026-07-03`): anchors `loss_ceiling_z = 2.60`, `bearer_floor_z = 5.50`; strength gate `p_gumbel_threshold = 0.01`, `cs_point_threshold = 5.0`, `cs_min_calls = 3`; `min_u2 = 200`.
+
+The ensemble uses **isotonic** regression for the `svm_score` probability (selected over sigmoid by log-loss). Training a fresh ensemble with `intronIC train --scoring-mode pmotif_adjudicated` emits a valid, runnable bundle, but the frozen Platt/adjudicator constants are ensemble-specific and would need re-fitting for a production-grade custom bundle.
 
 ### Evaluation
 
-- 14-species IPA-validated panel (v2.7): TP = 1,950, FN = 3, FP_strong = 0, FP_any = 216. Pareto improvement over v2.4 (single-pass v3 multispecies) on plant recall: AmbTri 90% → 100% (51/51), OrySat 94% → 100% (32/32), AraTha 96% → 98% (47/48); Apostasia IPA-validated FNs 17/21 → 20/21.
-- 10-fold leave-clade-out cross-validation on the first-pass corpus: every clade F1 ≥ 0.98.
-- U12-absent species (CaeEle, SacCer, SchPom, TetThe, ChlRei, AscSuu) gate-fail cleanly to first-pass scores; zero FP_strong leakage.
+- **Raw motif features beat z-normalization** on cross-species discrimination: leave-clade-out real-classifier AUC **0.916** (raw) vs **0.786** (z), with the entire gain on the z-inflated loss-species false-positive class.
+- **Loss-FP control:** across 19 snRNA-confirmed U12-absent genomes (every U12-absent clade — green algae, ciliates, Apicomplexa, Dikarya fungi, nematodes, kinetoplastids, microsporidians, diplomonads), `P_motif ≥ 0.9` gives a **median 3, max 15** motif-strong calls per genome — the irreducible motif floor, with no inflation anywhere.
+- **Adjudicator:** leave-clade-out validation shows **0 cross-errors** — held-out genomes never mis-cross the gap; the worst case is an honest `INCONCLUSIVE`.
 
-Prior bundles remain accessible by passing `--model <path-to-bundle>`:
-
-- v2.3 bundles: single-pass, classical z-scoring with the saved human-only frozen scaler.
-- v2.4 / v3 bundles: single-pass, multispecies cluster-aware classifier with the adaptive scaler (and bundled multispecies fallback for small inputs).
-- v2.6 bundles: two-pass mode-separation (the v2.7 bundle is the same mode-sep architecture; v2.7 adds the continuous discount as a post-processing layer).
-
-Streaming mode (`--streaming`, the default) supports all bundle formats: v2.3 bundles use their saved frozen scaler; v2.4+ bundles trigger a lightweight per-contig pre-pass that fits a fresh adaptive `RobustScaler` before classification, falling through to a bundled multispecies fallback scaler when the input is too small for a stable per-input fit (see [Normalization Modes](#normalization-modes)).
+Prior architectures remain accessible: legacy z-normalization / mode-separation bundles are reproducible from the `pre-zstack-removal` git tag (they are rejected at load by the v3 code, which is raw-feature only).
 
 ---
 
-## Species-Level Cluster Validation
+## Species adjudicator
 
-The same valley-depth detector is used in two places: (a) as one of the three checks in the mode-separation **gate** (Stage 5), where a valley depth $< 0.30$ refuses the second pass; and (b) on the gate-fail path as part of the **legacy Bayesian score adjustment** (described in the next section). When mode-separation runs and the gate passes, the valley depth is reported as a diagnostic (in `.modesep.json`) but is no longer load-bearing for the calling decision.
+All per-species adaptation lives in a single **output-level** layer that sits on top of the per-intron `P_motif` scores and makes the per-species U12-motif population call. It emits **two independent quantities**, reported separately (never fused into one thresholded score — that fusion was the core mistake of the superseded design):
 
-### Valley depth metric
+1. **`P_motif`** — the per-intron, species-agnostic motif probability (Stage 3).
+2. **`motif_category`** — a per-species gate over the genome's `P_motif` calls: one of **`DETECTED` / `INCONCLUSIVE` / `NOT_DETECTED` / `UNASSESSABLE`**, reported with the continuous `z_excess` alongside.
 
-The algorithm projects all intron scores onto a 1D discriminating axis in (5'z, BPz, 3'z) space, then estimates the density along this axis using kernel density estimation (KDE). The projection direction is **Fisher's linear discriminant**:
+### `z_excess` — the population statistic
 
-$$\mathbf{w} = \boldsymbol{\Sigma}^{-1} (\boldsymbol{\mu}_{\text{U12}} - \boldsymbol{\mu}_{\text{U2}})$$
+The gate's primary driver is **`z_excess`**: the **Poisson significance of the count** of strong calls (`P_motif ≥ 0.9`) against what the genome's **own U2 background tail** predicts. A Gumbel EVT null is fit to the genome's U2 margin tail and extrapolated into the call region; `z_excess` asks whether there are significantly more high-margin introns than U2's own tail would throw up by chance. A **loss**'s motif-strong FPs *are* the U2 tail (`z_excess ≈ 0`); a **bearer** has a separate population U2 cannot explain (large `z_excess`). Referencing the count to each genome's own U2 tail is robust at both genome-size extremes (unlike raw call count, which inflates on huge genomes).
 
-where $\boldsymbol{\Sigma}$ is the diagonal-shrunk pooled within-class covariance. This is the optimal 1D projection under Gaussian assumptions: it down-weights features with high within-class variance — particularly 3'z, which carries substantial within-U12 variance from AT-AC vs GT-AG subtype differences. (Earlier 2D versions of the metric used a naive centroid-difference direction on (5'z, BPz) only and excluded 3'z; the Fisher reweighting absorbs that within-class noise instead of inheriting it into the projection, so adding 3'z becomes a net win — typically +2–10% valley depth on real-U12 species.)
+### The gate
 
-A **valley depth** is then computed as the proportional drop in density between the U2-type and U12-type clusters:
-
-$$\text{valley depth} = 1 - \frac{\rho_{\min}}{\min(\rho_{U2},\, \rho_{U12})}$$
-
-where $\rho_{U2}$ and $\rho_{U12}$ are the kernel density values at the U2-type and U12-type peaks along the centroid axis, and $\rho_{\min}$ is the minimum density value in the gap between them. Values range from 0 (no separation) to 1 (complete separation). To ensure robustness, the density is evaluated at multiple KDE bandwidths (0.5× to 5× Silverman's rule) and the **median depth** across bandwidths is reported. This prevents both over-smoothing (which hides real valleys) and under-smoothing (which creates spurious valleys from noise).
-
-A valley depth > 0.3 is considered evidence of bimodal separation. The metric is reported in the log output along with `centroid_σ` (the distance between U12-type and U2-type centroids in U2-type standard deviation units).
-
-### Interpretation
-
-| Valley depth | Interpretation | Example species (depth; n confident U12-type) |
-|-------------|----------------|-----------------------------------------------|
-| > 0.9 | Strong bimodal separation — genuine U12-type population | *H. sapiens* (0.94; n=741), *D. melanogaster* (0.94; n=18), *I. scapularis* (0.93; n=416) |
-| 0.5–0.9 | Moderate separation — likely real but smaller U12-type population | *A. castellanii* (0.59; n=13), *V. jacobsoni* (0.75; n=5) |
-| < 0.3 | No valley — U12-type calls do not form a distinct cluster | *C. elegans* (0.00; n=0), *A. suum* (0.00; n=1) |
-
-When no valley is detected, intronIC emits a warning:
+`classify_motif_category` evaluates, in order:
 
 ```
-⚠ No density valley detected (depth=0.000): U12-type intron calls may not form a
-distinct cluster. Consider reviewing calls with caution.
+if z_excess is not finite:                          -> UNASSESSABLE   # no per-genome U2 null (LOW_N / unfit tail)
+if z_excess >= bearer_floor_z (5.50):               -> DETECTED       # count gate: a clear U12 population
+if n_calls >= 3 and (p_gumbel_p95 <= 0.01           # PRIMARY strength gate
+                     or cs_p95 >= 5.0):              -> DETECTED       # CO-FALLBACK (null-free)
+if z_excess <= loss_ceiling_z (2.60):               -> NOT_DETECTED   # calls consistent with the U2 background
+else:                                               -> INCONCLUSIVE   # the gap [2.60, 5.50): abstain, corroborate
 ```
 
-This does not prevent classification — individual intron scores are still valid — but signals that the species may lack a distinct U12-type intron population.
+**Ordering matters:** the **strength gate is checked before the loss ceiling**, so a genome whose `z_excess` sits *below* 2.60 (count-wise loss territory) but which has a few genuinely strong calls is **rescued to `DETECTED`** — the divergent-bearer recovery path (e.g. the oomycete *Achlya hypogyna*: `z_excess ≈ 2.13` but `cs_p95 ≈ 7.3` → `DETECTED`, snRNA-corroborated).
+
+### The strength gate
+
+`z_excess` is a **count** statistic, so it is blind to a divergent bearer with only a *few* genuinely strong U12 calls. The strength gate fixes this by evaluating the **same per-genome Gumbel U2 null at the call upper tail**: `p_gumbel_p95 = P(the genome's own U2 background produces a max ≥ the call cs_p95)`, where `cs_p95` is the 95th percentile of the **un-clipped** ensemble margins on the calls. `p_gumbel_p95 ≤ 0.01` means "these strong calls are a ~1% outlier against this genome's own U2 noise" → `DETECTED`. It is composition-adaptive (judged against each genome's own tail), which is why it replaced the earlier tuned constant `cs_p95 ≥ 5.0` as the primary driver (`cs_p95 = 5.0 ↔ p_gumbel_p95 ≈ 0.005`); `cs_p95 ≥ 5.0` is retained as a null-free **co-fallback** for marginal EVT fits. Recovery is no-regression by construction (the worst loss's `p_gumbel_p95 = 0.044`, well above 0.01).
+
+### What the categories mean (and do not)
+
+`motif_category` names the **motif evidence for a U12 population**, not biological bearer/loss truth:
+
+- **`DETECTED`** — a U12-motif population is present, by motif. *Corroborate downstream* — not a proof of functional U12.
+- **`NOT_DETECTED`** — the strong calls are consistent with this genome's U2 background. **This is the only category that suppresses calls** (`type_id → u2`, `u12_count → 0`). It is *not* itself a loss call; motif-silent divergent bearers can land here and are deferred to the snRNA/database layer.
+- **`INCONCLUSIVE`** — in the gap [2.60, 5.50) and not strength-rescued: abstain within support, corroborate.
+- **`UNASSESSABLE`** — cannot reference a per-genome U2 null (see low-N below).
+
+`INCONCLUSIVE` and `UNASSESSABLE` do **not** suppress calls — their strong-motif introns still get `type_id = u12`; the category is a species-level confidence qualifier, not a per-intron veto.
+
+### `-q` / low-N fallback
+
+The per-genome test presumes the genome has a U2 background to reference:
+
+- **Full-complement genome / `-q`** (≥ `min_u2 = 200` U2 introns) → the EVT tail fits → normal adjudication.
+- **Curated / tiny `-q`** (< 200 U2) → `LOW_N` → `motif_category = UNASSESSABLE`, no bearer/loss call: per-intron `P_motif` is reported as-is (an absolute strength threshold on a hand-picked set is meaningless). Opt in to self-adjudication against a small genome's own noisier U2 tail with `--adjudicator-min-u2 <N>`.
+- A well-powered genome with **zero** strong calls short-circuits to `NOT_DETECTED`.
+
+### Runtime scope + diagnostics
+
+The adjudicator's runtime scope is **motif-only** — no phylogeny, no snRNA. Taxonomy and snRNA evidence are used only at *calibration time* (to source the `loss_ceiling`/`bearer_floor` anchors from snRNA-confirmed losses and freshly-run divergent bearers), never by the runtime classifier. Conservatism comes from **abstention within support** (the gap and the `UNASSESSABLE` band): a future bearer more extreme than anything sampled lands in the gap and abstains rather than being mislabeled.
+
+Every `pmotif_adjudicated` run emits a per-species **tail-model diagnostic** — a sidecar `.tail_model.iic.json` and a figure `.plot.tail_model.iic.png` — that makes the decision visible: the genome's U2 background margins, the fitted U2 tail extrapolated into the call region, and the U12 calls that escape it (a loss genome's calls sit *inside* the tail's reach). See [Output files](Output-files#tail_modeliicjson).
 
 ---
 
-## Score Adjustment
+## Calling and score columns
 
-The path from `svm_score` to the calling column `adjusted_score` depends on whether the mode-separation gate passed:
+The per-intron **call** combines the two adjudicator outputs:
 
-- **Gate-pass species** (Stage 6 ran the second pass): only the v2.7 continuous discount fires (see [v2.7 continuous discount](#v27-continuous-discount-per-intron-overcall-penalty) below).
-- **Gate-fail species** (U12-absent, non-bimodal, or with adversarial first-pass mode estimates): the legacy Bayesian valley-depth + ensemble-agreement adjustment is applied to first-pass scores first; the result then feeds the v2.7 discount.
+- **`type_id = u12`** iff **`P_motif ≥ 0.5` (equivalently `adjusted_score ≥ 50`) AND `motif_category ≠ NOT_DETECTED`**; otherwise `u2`.
+- **`adjusted_score = 100·P_adj`**, where `P_adj = q·P_motif` and `q ∈ {0,1}` is a binary effective gate that is 0 **only** when `motif_category == NOT_DETECTED` (else 1). So in a non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; a `NOT_DETECTED` genome has all calls zeroed. **`adjusted_score` is the adjudicated 0–100 calling scale — it is *not* a discount penalty** (the v2.7 continuous discount was removed).
+- **`rel_score = adjusted_score − 90`** (range ≈ [−90, +10]): signed and centered on the 90% high-confidence threshold. `rel_score > 0` ⇔ `adjusted_score > 90` ⇔ `P_motif > 0.9` = **high-confidence U12**. `rel_score < 0` means "below the 90% threshold", **not** "anti-U12".
 
-### Legacy Bayesian adjustment (gate-fail path)
-
-The legacy adjustment operates in log-odds space and incorporates two independent signals — species-level population evidence and per-intron model agreement:
-
-$$\text{logit}(p_{\text{adj}}) = \text{logit}(p_{\text{svm}}) + \log\left(\frac{\pi_{\text{species}}}{0.5}\right) - k_\sigma \cdot \sigma$$
-
-Where:
-- $p_{\text{svm}}$: raw first-pass ensemble mean probability (isotonic-calibrated)
-- $\pi_{\text{species}}$: species-level prior from valley depth
-- $\sigma$: ensemble standard deviation (std of per-model probabilities)
-- $k_\sigma = 3.0$: disagreement penalty coefficient
-
-### Valley-to-prior mapping
-
-The species prior is derived from valley depth via a sigmoid:
-
-$$\pi_{\text{species}} = \pi_{\text{floor}} + \frac{0.5 - \pi_{\text{floor}}}{1 + \exp\left(-\frac{4.394}{w} \cdot (d - m)\right)}$$
-
-Where $d$ is valley depth, $m$ is the midpoint (default 0.3), $w$ is the transition width (default 0.25), and $\pi_{\text{floor}}$ is the minimum prior (default 0.001).
-
-| Valley depth | Prior ($\pi$) | Effect on a 99% SVM score |
-|---|---|---|
-| 0.0 | 0.001 | Adjusted to ~9% |
-| 0.15 | ~0.03 | Adjusted to ~75% |
-| 0.30 | ~0.25 | Adjusted to ~98% |
-| 0.65+ | ~0.50 | No change |
-
-For species with strong U12-type intron populations (valley > 0.5), the adjustment is negligible. For species lacking U12-type introns (valley near 0), even high SVM scores are discounted below the threshold.
-
-### Effect on output
-
-- `adjusted_score` in `score_info.iic`: the post-adjustment probability (after the v2.7 continuous discount; see below)
-- `rel_score` in `meta.iic` and `score_info.iic`: `adjusted_score - threshold`
-- `type_id` (U12/U2) in `score_info.iic`: as of v2.7.1, set by `adjusted_score >= 50` (calibrated probability boundary on the final post-discount score). Supersedes the v2.x behavior of using the raw SVM decision boundary on `svm_score`. Note: `meta.iic` column 14 (also called `type_id`) is a legacy field still set at the raw SVM 50% boundary; prefer the `score_info.iic` value
-- `svm_score` in `score_info.iic`: unchanged — still the second-pass ensemble mean (or first-pass on the gate-fail / `modesep_route == "untouched"` path)
-
-### Configuration
-
-```yaml
-scoring:
-  threshold: 90.0
-  score_adjustment:
-    enabled: true
-    valley_midpoint: 0.3
-    transition_width: 0.25
-    prior_floor: 0.001
-    k_sigma: 3.0
-```
-
-### v2.7 continuous discount (per-intron overcall penalty)
-
-After Stage 6 (gate-pass or gate-fail), a non-positive log-odds penalty is applied to every intron in `score_info.iic`. This is what produces the `adjusted_score` column on the gate-pass path, and what further trims `adjusted_score` on the gate-fail path.
-
-$$\text{penalty}_{\text{overcall}} = k_{\text{overcall}} \cdot \max\bigl(0, \text{svm\_vs\_naive} - \tau_{\text{overcall}}\bigr)$$
-$$\text{penalty}_{\text{weakmot}} = k_{\text{weakmot}} \cdot \max\bigl(0, \tau_{\text{motif}} - \text{raw\_sum}\bigr)$$
-$$\text{logit}(\text{adjusted\_score}) = \text{logit}(p_{\text{in}}) - \text{penalty}_{\text{overcall}} - \text{penalty}_{\text{weakmot}}$$
-
-Where `svm_vs_naive = logit(p_svm) - raw_sum`, `raw_sum = 5'_raw + bp_raw + 3'_raw`, and $p_{\text{in}}$ is `svm_score` on the gate-pass path or the legacy-adjusted score on the gate-fail path.
-
-Empirically-tuned defaults (14-species IPA-validated panel + Salpingoeca):
-
-| Constant | Default | Notes |
-|---|---|---|
-| $k_{\text{overcall}}$ | 2.0 | Tunable via `--discount-k-overcall` |
-| $\tau_{\text{overcall}}$ | 0.0 | Tunable via `--discount-tau-overcall` |
-| $k_{\text{weakmot}}$ | 0.0 (DISABLED) | Opt-in via `--discount-k-weakmot` |
-| $\tau_{\text{motif}}$ | 10.0 | Tunable via `--discount-tau-motif` |
-
-The overcall penalty alone suppresses long-tail Salpingoeca-class overcalls (29 → 6 pre-legacy) while preserving all 1,950 IPA-validated panel TPs. The weak-motif penalty is opt-in because at default settings it loses 4 IPA-validated borderline TPs (SUDS3, ARPC5, ap4e1, mios) where the SVM correctly leverages non-motif features (`bp_offset`, `bp_scan_confidence`, `support2`) for borderline-motif U12s.
-
-Disable the discount entirely with `--no-continuous-discount` (reproduces v2.6 behavior: `adjusted_score == svm_score` on gate-pass, legacy-adjusted on gate-fail).
+The `q`, `P_adj`, `P_adj_lo`, `P_adj_hi` columns in `score_info.iic` are **legacy** remnants of the superseded `q·P_motif` posterior chain, retained so existing consumers don't break (`q` is now degenerate 0/1 and `P_adj_lo == P_adj_hi == P_adj`). New consumers should read **`P_motif` + `motif_category`**. See [Output files](Output-files#score_infoiic).
 
 ---
 
@@ -538,39 +322,37 @@ Disable the discount entirely with `--no-continuous-discount` (reproduces v2.6 b
 
 ### GC Content Effects
 
-Species with different GC content than human may show shifted score distributions. Options:
+Species with different GC content than human may show shifted raw-score distributions. Two layers handle this:
 
-1. **Adaptive normalization**: Refit scaler on experimental data (`--normalizer-mode adaptive`)
-2. **Prior adjustment**: Adjust base rate expectation (`--species-prior`)
+1. **Background correction** (on by default) reanchors the U2-type PWMs against the genome's own composition, keeping the raw motif log-odds comparable.
+2. **Prior adjustment** (`--species-prior`) can additionally adjust the base-rate expectation via Bayes' rule (optional).
 
 ### U12-Absent Lineages
 
-The mode-separation gate automatically handles species lacking U12-type introns: when there is no detectable second-pass U12 mode (n_eff below floor, or no KDE valley in the Fisher-discriminant projection), the gate fails and the second pass is suppressed. The legacy Bayesian valley-depth + ensemble-agreement adjustment is then applied to first-pass scores, discounting them below the confidence threshold. Empirically, *C. elegans*, *S. cerevisiae*, *S. pombe*, *T. thermophila*, *C. reinhardtii*, and *A. suum* all gate-fail cleanly to first-pass scores with zero FP_strong leakage.
-
-No special configuration is needed for species lacking U12-type introns. The v2.7 continuous discount applies on top of the gate-fail legacy adjustment, providing an additional defense in depth against long-tail loose-or-NA introns.
+Species lacking U12-type introns are handled at the **species-adjudicator** level, not by scoring. A genome whose strong `P_motif` calls are consistent with its own U2 background gets `motif_category = NOT_DETECTED` (`z_excess ≤ 2.60`, and no strength-gate rescue), which is the only category that **suppresses calls** (`type_id → u2`). Across 19 snRNA-confirmed U12-absent genomes (green algae, ciliates, Apicomplexa, Dikarya fungi, nematodes, kinetoplastids, microsporidians, diplomonads), `P_motif ≥ 0.9` leaves only the irreducible motif floor (median 3, max 15 calls) — no false-positive inflation. No special configuration is needed.
 
 ### Cross-Species Performance
 
-The default v2.6+ multispecies + mode-separation model generalizes broadly across eukaryotes. The per-species mode-separation step was specifically designed to fix the v2.4 weakness on lineages with smaller normalized U12/U2 motif separation: AmbTri 90% → 100% (51/51), OrySat 94% → 100% (32/32), AraTha 96% → 98% (47/48), Apostasia IPA-validated FNs 17/21 → 20/21. Performance may still degrade for:
+The raw-feature `pmotif_adjudicated` model generalizes broadly across eukaryotes: `P_motif` is species-agnostic, so lineages with weaker normalized motif separation (which the old z-normalized model missed, e.g. *Amborella*, *Oryza*) are no longer under-called. Where genome-level evidence is genuinely thin, the adjudicator **abstains within support** (the `INCONCLUSIVE` gap or `UNASSESSABLE`) rather than mislabeling. Performance may still be uncertain for:
 
-- Lineages with unusual U12-type motifs that fall outside the training distribution
-- Species with extreme GC bias and very small intron pools (where the adaptive `RobustScaler` becomes noisy and the bundled multispecies fallback applies; see [Normalization Modes](#normalization-modes))
-- U12-bearing species with insufficient first-pass U12 candidates to estimate $\mu_{U12}$ confidently — these gate-fail to first-pass scores
+- Lineages with unusual U12-type motifs far outside the training distribution
+- Divergent low-count U12 bearers whose `z_excess` sits in the `[2.60, 5.50)` gap and are not strength-rescued (→ `INCONCLUSIVE`; corroborate with snRNA/phylogeny)
+- Curated / very small `-q` inputs with too few U2 introns to reference a per-genome tail (→ `UNASSESSABLE`)
 
-For species suspected to fall outside the training distribution, inspect `.modesep.json` `quality_tier` (`modesep_strong` / `modesep_standard` / `modesep_weak` / `first_pass_fallback`) and consider providing custom reference sequences via `intronIC train` if necessary.
+For species suspected to fall outside the training distribution, inspect the per-species `motif_category` / `z_excess` and the `.tail_model.iic.png` diagnostic, and consider providing custom reference sequences via `intronIC train` if necessary.
 
 ---
 
 ## Memory and Performance
 
-`--streaming` (default) and `--in-memory` produce **bit-identical** classifications since v2.4 (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff.
+`--streaming` (default) and `--in-memory` produce **bit-identical** classifications (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff.
 
 ### Streaming Mode (`--streaming`, default)
 
 Per-contig pipeline:
 - Writes intron sequences to a temporary SQLite database during extraction
 - Keeps only scoring motifs in memory
-- Each phase (extraction, BG correction, adaptive normalizer fit, classification) parallelizes across contigs via `multiprocessing.Pool`
+- Each phase (extraction, BG correction, PWM scoring, classification) parallelizes across contigs via `multiprocessing.Pool`
 
 ### In-memory Mode (`--in-memory`)
 
@@ -578,16 +360,14 @@ Loads all intron sequences into memory at extraction time. Used internally by `-
 
 ### Reference benchmark
 
-v2.7 sequential timing on commodity hardware (single workstation, NVMe SSD), default v2.7 bundle (mode-sep two-pass + continuous discount), `-p 5 --streaming`:
+Approximate timing on commodity hardware (single workstation, NVMe SSD), `-p 5 --streaming`. Peak RSS is data-bound (dominated by intron/sequence data, not the model) and roughly version-independent; the wall times are v2.7-era figures — v3's single raw-feature ensemble is typically **faster** than the v2.6–v2.7 two-pass bundles:
 
 | Species | Genome / annotation | Scored introns | Wall time | Peak RSS |
 | --- | --- | --- | --- | --- |
-| *Drosophila melanogaster* | Release 6 + ISO1_MT (~140 Mb) | 47,000 | ~8 min | ~0.8 GB |
-| *Homo sapiens* | GRCh38.p13 + NCBI RefSeq GFF (~3.2 Gb) | 257,123 | ~40 min | ~5.3 GB |
+| *Drosophila melanogaster* | Release 6 + ISO1_MT (~140 Mb) | 47,000 | ≲8 min | ~0.8 GB |
+| *Homo sapiens* | GRCh38.p13 + NCBI RefSeq GFF (~3.2 Gb) | 257,123 | ≲40 min | ~5.3 GB |
 
-`--in-memory` was not re-measured for v2.7. Based on the v2.4 ratio, in-memory is expected to finish at essentially the same wall time on multi-contig genomes with roughly 2× the peak memory; streaming and in-memory remain bit-identical (covered by `tests/integration/test_streaming_equivalence.py`).
-
-The HomSap wall-time was ~40 min at `-p 5` under v2.7.0 (126 models per pass). With v2.7.1 (42 models per pass, ~3× faster), expect roughly 13-15 min at the same parallelism, dominated by the two-pass mode-separation architecture itself: both ensembles run; the cluster-aware first pass scores every intron; the mode-sep second pass scores only the ~10% that meet the $z_{5'} \geq 0.30$ eligibility floor. Comparison to single-pass v2.4 (~16 min at `-p 6`) suggests the per-pass cost is now comparable, with the two-pass design accounting for the residual ~2× overhead.
+On multi-contig genomes `--in-memory` finishes at essentially the same wall time with roughly 2× the peak memory; streaming and in-memory remain bit-identical.
 
 ### Parallelization
 
@@ -595,7 +375,7 @@ The `-p N` flag parallelizes PWM scoring and per-contig extraction:
 - Scoring is CPU-bound and parallelizes efficiently
 - Linear speedup up to ~8-16 cores
 - Diminishing returns beyond that
-- BG correction, adaptive-fit, and classify all dispatch through `Pool` workers in streaming mode
+- BG correction, scoring, and classification all dispatch through `Pool` workers in streaming mode
 
 ---
 

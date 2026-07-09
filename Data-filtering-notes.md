@@ -8,7 +8,7 @@ This page documents the filtering criteria applied during intron extraction and 
 
 ## Omission criteria
 
-There are a number of criteria by which introns may be omitted from the processed data, depending on run options. These introns will be included in the `bed.iic` and `introns.iic` files (and summarized in `log.iic`), tagged with `[o:x]` in the intron label where `x` is one of the following:
+There are a number of criteria by which introns may be omitted from the processed data, depending on run options. These introns will be included in the `bed.iic` and `introns.iic` files (and summarized in `.iic.log`), tagged with `[o:x]` in the intron label where `x` is one of the following:
 
 | Tag | Code | Description |
 |-----|------|-------------|
@@ -24,7 +24,7 @@ Non-canonical introns with very strong U12-like 5′ motifs near their annotated
 
 **Why this matters:** Some genome annotations have imprecise splice site coordinates, particularly for U12-type introns which are rarer and may have been annotated based on U2-type expectations. By searching a small window around the annotated boundary for strong U12-type motifs, intronIC can recover the likely true splice site.
 
-The total number of corrected introns is summarized in `log.iic`. Furthermore, the features defining such introns (e.g., `CDS` or `exon`) within the annotation will have their coordinates adjusted to reflect the new intron boundaries in the `annotation.iic` output file. This correction can be disabled with `--no-nc-ss-adjustment`.
+The total number of corrected introns is summarized in the run log (`.iic.log`). The corrected boundaries are reflected in the intron's genomic coordinates and its `[c:x]` tag. This correction can be disabled with `--no-nc-ss-adjustment`.
 
 ## Other tags
 

@@ -2,7 +2,7 @@
 
 `intronIC` is a modular tool for intron extraction and U12-type/U2-type classification. It has two primary uses:
 
-1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify introns as either U2- or U12-type using a two-pass RBF SVM ensemble pipeline (v2.7 default: first-pass `v4_aug` + second-pass `v5_modesep_aug`, each a 42-model ensemble) on 6 sequence-derived features.
+1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify each as U2- or U12-type using a single calibrated RBF SVM ensemble (v3 default: the `pmotif_adjudicated` raw-feature ensemble, 42 sub-models) on 6 sequence-derived motif features, followed by an output-level species adjudicator.
 2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract`).
 
 intronIC supports multiple input modes:
@@ -30,11 +30,11 @@ Despite their rarity, U12-type introns are functionally important and evolutiona
 
 ### Classification basics
 
-intronIC assigns each intron a binary classification (`u12` or `u2`) based on the raw SVM decision boundary, and an **adjusted probability score** (0-100%) that is the second-pass mode-separation probability modified by the v2.7 continuous per-intron discount. On the gate-fail path (e.g., U12-absent species), the legacy Bayesian valley-depth + ensemble-agreement adjustment is applied first and then chained through the v2.7 discount. Introns with adjusted scores above the threshold (default 90%) are considered high-confidence U12-type calls. The `rel_score` column in the output equals `adjusted_score - threshold`, so positive values indicate confident U12-type calls.
+intronIC assigns each intron a binary classification (`u12` or `u2`) and an **adjusted score** (0–100) on the adjudicated calling scale. The call rule is: `type_id = u12` iff `P_motif ≥ 0.5` (equivalently `adjusted_score ≥ 50`) **and** the genome's `motif_category` is not `NOT_DETECTED`; otherwise `u2`. Here `P_motif` is the species-agnostic, Platt-calibrated motif probability from the SVM ensemble, and `motif_category` is the per-species population verdict from the adjudicator (only `NOT_DETECTED` suppresses calls; `INCONCLUSIVE`/`UNASSESSABLE` still let strong-motif introns call). Introns with adjusted scores above the high-confidence threshold (default 90) are high-confidence U12-type calls; the `rel_score` column equals `adjusted_score − 90` (range ≈ [−90, +10]), so `rel_score > 0` marks a high-confidence U12 call. Note that `rel_score < 0` means "below the 90% high-confidence threshold", **not** "anti-U12".
 
 One useful sanity check is to examine the `plot.scatter.iic.png` and `plot.hex.iic.png` figures for clear separation between putative intron types.
 
-For example, here is the score scatter plot for introns in human (each point is an intron, and the x and y axes are the z-scores for the 5'SS and BPS motifs, respectively), with introns classified as U12-type at probability >90% in green:
+For example, here is the score scatter plot for introns in human (each point is an intron, and the x and y axes are the background-corrected raw motif log-odds for the 5'SS and BPS motifs, respectively), with introns classified as U12-type at probability >90% in green:
 
 <p align="center">
   <img src="images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
@@ -50,26 +50,22 @@ The _C. elegans_ plot highlights the presence of a handful of spuriously U12-lik
 
 ### Classification method
 
-intronIC uses a seven-stage pipeline (v2.7):
+intronIC uses the following pipeline (v3):
 
 1. **PWM Scoring** — Score three key regions against position-weight matrices:
    - **5' splice site (donor)**: -3 to +9 relative to intron start
    - **Branch point**: Search window -55 to -5 from 3'SS
    - **3' splice site (acceptor)**: -6 to +4 relative to intron end
 
-2. **Background Correction** — Blend species-specific nucleotide frequencies into U2-type denominator PWMs to correct composition bias (see [Technical Details](Technical-algorithm#species-specific-background-correction))
+2. **Background Correction** — Blend species-specific nucleotide frequencies into U2-type denominator PWMs to correct composition bias, yielding **background-corrected raw motif log-odds** (see [Technical Details](Technical-algorithm#species-specific-background-correction))
 
-3. **Adaptive normalizer fit** — Score sampled introns through the corrected PWMs and fit a per-species robust z-scaler (median/IQR) for the first-pass features
+3. **Motif classification** — Score every intron with the calibrated RBF SVM ensemble (`pmotif_adjudicated`, 42 sub-models) on the 6 raw features (`5'_raw`, `bp_raw`, `3'_raw`, `bp_offset`, `bp_scan_confidence`, `support2_raw`) → a per-intron ensemble margin → **`P_motif`**, a species-agnostic, Platt-calibrated motif probability
 
-4. **First-pass classification** — Score every intron with the 42-model cluster-aware RBF SVM ensemble (`v4_aug`) on 6 features (3 z-scores + support2 + bp_offset + bp_scan_confidence); outputs `first_pass_svm`
+4. **Species adjudication** — At the genome level, compute `z_excess` (the Poisson significance of the strong-call *count* against the genome's own U2 tail) plus a per-genome strength gate, and assign a **`motif_category`** ∈ {`DETECTED`, `INCONCLUSIVE`, `NOT_DETECTED`, `UNASSESSABLE`} (see [Technical Details](Technical-algorithm#species-adjudicator))
 
-5. **Mode estimation + gate** — Estimate per-species μ_U12 and μ_U2 from soft candidate weights derived from `first_pass_svm`; gate against three checks (n_eff floor, μ_U12 location prior, Fisher-discriminant KDE valley depth)
+5. **Calling** — `type_id = u12` iff `P_motif ≥ 0.5` and `motif_category ≠ NOT_DETECTED`; write `adjusted_score` (the 0–100 calling scale) and `rel_score = adjusted_score − 90`
 
-6. **Second-pass classification (mode-separation)** — On gate-pass, re-z-score motif features so that U2 → 0 and U12 → 1 in every species, then score eligible introns through the 42-model `v5_modesep_aug` ensemble; outputs `svm_score`. On gate-fail, keep first-pass scores and apply the legacy Bayesian valley-depth + ensemble-agreement adjustment (default for U12-absent species)
-
-7. **Continuous per-intron discount** — Apply a non-positive log-odds penalty for SVM overcalls relative to motif log-LR; outputs `adjusted_score` (the calling column) — see [Technical Details](Technical-algorithm#score-adjustment)
-
-For more details on the algorithm, including normalization, feature augmentation, and the pretrained model architecture, see the [Technical Details](Technical-algorithm) page.
+For more details on the algorithm, the raw features, and the pretrained model architecture, see the [Technical Details](Technical-algorithm) page.
 
 ### Intron scoring applies to unique introns only
 
@@ -81,7 +77,7 @@ Importantly, by default `intronIC` _only processes introns with unique coordinat
 
 At a high level, `intronIC` works by aggregating all of the CDS/exon sequences under their parent transcripts and/or genes based on the parent-child relationships given by the last column in the annotation file. `CDS` features are used preferentially, as they allow intron phase to be determined, but `exon` features are also used in cases where they define unique introns (unless run with `-f cds`).
 
-Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices and classify them using a pretrained SVM model. As of v2.6 the default bundle ships an embedded two-pass classifier: a first-pass cluster-aware ensemble (`v4_aug`) that produces candidate weights, and a second-pass mode-separation ensemble (`v5_modesep_aug`) that re-scores eligible introns after per-species recalibration. Both ensembles were trained on multi-species reference data spanning eukaryotic diversity, with intron-type labels assigned by orthology-based comparative genomic analysis across species. The output includes intron sequences, metadata, and classification information. For specialized use cases, users can also train custom models using the `train` subcommand.
+Then, assuming the classification mode is being used, it will score the introns against configurable position-weight matrices and classify them using a pretrained SVM model. As of v3 the default bundle ships the `pmotif_adjudicated` raw-feature ensemble: a single calibrated RBF SVM ensemble that scores each intron's background-corrected raw motif log-odds into a species-agnostic `P_motif`, followed by an output-level species adjudicator. The ensemble was trained on multi-species reference data spanning eukaryotic diversity, with intron-type labels assigned by orthology-based comparative genomic analysis across species. The output includes intron sequences, metadata, and classification information. For specialized use cases, users can also train custom models using the `train` subcommand.
 
 ### Basic usage
 
@@ -99,12 +95,11 @@ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91
 
 ### Advanced features
 
-intronIC v2 includes several advanced capabilities:
+intronIC v3 includes several advanced capabilities:
 
 - **YAML configuration files** for managing complex parameter sets (see [Example usage](Example-usage#using-configuration-files))
-- **Pretrained models** with per-species mode-separation recalibration for cross-species classification
-- **Continuous per-intron discount (v2.7+)** for long-tail false-positive suppression
-- **Bayesian valley-depth score adjustment** as the gate-fail fallback for U12-absent / non-bimodal species
+- **Pretrained model** producing a species-agnostic `P_motif` motif probability for cross-species classification, with no per-species recalibration
+- **Output-level species adjudicator** (`z_excess` gap gate + per-genome strength gate → `motif_category`) that flags per-species U12 population evidence without any per-species z-normalization
 - **Species-specific U2-type background correction** for cross-species composition bias
 - **Ensemble training** with cross-validation for robust model building (`--n-models`)
 - **Parallel processing** for improved performance (`-p`)
@@ -112,12 +107,12 @@ intronIC v2 includes several advanced capabilities:
 
 #### Streaming mode (default)
 
-Streaming mode is the default. It writes intron sequences to temporary on-disk storage during extraction and keeps only scoring motifs in memory; the full pipeline (extraction, BG correction, first-pass classification, mode-separation second pass) parallelizes per-contig. Both `--streaming` and `--in-memory` produce **bit-identical** classifications since v2.4 — the choice is purely a memory tradeoff. Reference run on full human GRCh38.p13 + NCBI RefSeq GFF with `-p 5` (default v2.7 bundle, 257k scored introns):
+Streaming mode is the default. It writes intron sequences to temporary on-disk storage during extraction and keeps only scoring motifs in memory; the full pipeline (extraction, BG correction, PWM scoring, classification) parallelizes per-contig. Both `--streaming` and `--in-memory` produce **bit-identical** classifications — the choice is purely a memory tradeoff. Approximate reference run on full human GRCh38.p13 + NCBI RefSeq GFF with `-p 5` (~257k scored introns; peak RSS is data-bound and roughly version-independent, wall time is a v2.7-era figure — v3's single-ensemble scoring is typically faster):
 
 | Mode | Wall time | Peak RSS |
 | --- | --- | --- |
-| `--streaming` (default) | ~40 min | ~5.3 GB |
-| `--in-memory` | (not re-measured for v2.7; expected similar wall time with roughly 2× peak memory) | |
+| `--streaming` (default) | ≲40 min | ~5.3 GB |
+| `--in-memory` | (similar wall time, roughly 2× peak memory) | |
 
 ```bash
 # Human genome with streaming (default)

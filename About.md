@@ -29,12 +29,12 @@ Earlier minor intron resources ([U12DB](http://genome.crg.es/datasets/u12/), [Sp
 
 ### Classification approach
 
-`intronIC` relegates the "how U12-like" question to a support vector machine (SVM) ensemble. The bundled v2.7 default is a two-pass RBF-kernel SVM pipeline trained on a multi-species corpus: a first-pass cluster-aware ensemble (`v4_aug`) bootstraps per-species U12/U2 mode estimates, and a second-pass mode-separation ensemble (`v5_modesep_aug`) re-scores eligible introns after recalibrating each species' motif features against its own modes. A continuous per-intron discount then writes the final `adjusted_score` calling column. The pipeline:
+`intronIC` relegates the "how U12-like" question to a support vector machine (SVM) ensemble. The bundled v3 default is a **single** RBF-kernel SVM ensemble trained on a multi-species corpus. It scores each intron's **background-corrected raw motif log-odds** (5′SS, branch point, 3′SS) plus branch-point geometry into `P_motif` — a **species-agnostic, Platt-calibrated** U12-motif probability. A separate output-level **species adjudicator** then makes the per-species population call (`motif_category`) and writes the final `adjusted_score` calling column. The pipeline:
 
 - Learns a non-linear decision boundary from curated reference data
-- Produces probability scores (0-100%) via isotonic calibration (with Platt scaling as the cross-validated fallback)
+- Produces a species-agnostic probability (`P_motif`) that a user can threshold post-hoc at any confidence level
 - Uses balanced class weights to handle extreme class imbalance (~0.5% U12)
-- Provides interpretable z-scores for the three key motifs
+- Operates directly on the raw motif log-odds — no per-species z-normalization or recalibration
 
 This avoids arbitrary score thresholds and provides probabilistic classifications that researchers can interpret based on their specific needs (e.g., high-confidence predictions for experimental validation vs. comprehensive catalogs).
 

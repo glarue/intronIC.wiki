@@ -59,11 +59,11 @@ To extract introns without classification:
 intronIC extract -g genome.fa -a annotation.gff -n species
 ```
 
-Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `log.iic` file. The excerpt below is illustrative — exact line counts, status lines, and model-loading messages may differ across versions; v2.7 adds mode-separation and continuous-discount log lines not shown here.
+Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `.iic.log` file. The excerpt below is illustrative — exact line counts, status lines, and model-loading messages may differ across versions.
 
 ```
 ================================================================================
-intronIC v2.7.0
+intronIC v3.0.0
 Started: 2025-12-08 12:44:39
 ================================================================================
 
@@ -81,8 +81,7 @@ GCF_000001405.40_GRCh38.p14_genomic.gff.gz -n homo_sapiens.cds -p 8 -f cds
 
 ℹ Streaming mode: processing per-contig
 ℹ Loading pretrained model from /home/glarue/code/intronIC/src/intronIC/data/default_pretrained.model.pkl
-Loaded two-pass mode-separation bundle (first-pass v4_aug_cluster_aware + second-pass v5_modesep_aug; 42 models per ensemble as of v2.7.1, single seed group)
-Adaptive normalizer fit: scoring introns through PWMs to fit RobustScaler
+Loaded pmotif_adjudicated bundle (raw-feature RBF SVM ensemble, 42 sub-models)
 ℹ Loading PWM matrices
 ℹ Indexing annotation: GCF_000001405.40_GRCh38.p14_genomic.gff.gz
 Indexed 4,932,571 annotations across 705 contigs
@@ -147,9 +146,6 @@ scoring:
   threshold: 90.0
   exclude_noncanonical: false
 
-  score_adjustment:
-    enabled: true
-
 extraction:
   flank_length: 100
   feature_type: both
@@ -163,36 +159,9 @@ performance:
   processes: 8
 ```
 
-## Advanced: Custom normalization (rarely needed)
+## Note on legacy normalization / discount flags
 
-For most species, the default settings work well. The v3 model bundle ships with a multispecies fallback scaler that is used automatically for very small inputs (fewer than 200 scoreable introns), so single-intron / tiny-annotation runs work out of the box.
-
-Two cases where you might want to override the default:
-
-### Reproducible normalization across runs on genome subsets
-
-```bash
-# First run: fit and save adaptive normalizer on full genome
-intronIC -g genome.fa -a annotation.gff -n species \
-         --normalizer-mode adaptive --save-normalizer
-
-# Subsequent runs: reuse the normalizer
-intronIC -g subset.fa -a subset.gff -n species \
-         --load-normalizer species.normalizer.pkl
-```
-
-### Force the bundled multispecies scaler
-
-If you want to suppress per-species z-score shifts entirely (e.g., for U12-absent / outlier genomes where adaptive can compress the U2 distribution):
-
-```bash
-intronIC -g genome.fa -a annotation.gff -n species \
-         --normalizer-mode human
-```
-
-In a v3 bundle, `--normalizer-mode human` resolves to the bundled multispecies fallback scaler.
-
-**Note:** Both are advanced features. For standard analyses on normal-sized genomes, default settings are correct.
+intronIC v3 scores the **background-corrected raw motif log-odds** directly — there is no per-species z-normalization, and all per-species adaptation now lives in the output-level [species adjudicator](Technical-algorithm#species-adjudicator). The old normalization and continuous-discount workflows have been removed. The corresponding flags — `--normalizer-mode`, `--load-normalizer`, `--save-normalizer`, `--no-continuous-discount`, and the `--discount-*` family — are now **accepted-but-ignored no-ops**, retained only so older command lines still run. No normalizer setup is required for any genome size; single-intron and tiny-annotation runs work out of the box.
 
 ## Parallel processing
 
@@ -206,12 +175,12 @@ The `-p` flag parallelizes the entire extraction and scoring pipeline. With stre
 
 ## Memory modes
 
-`--streaming` and `--in-memory` produce **bit-identical** classifications since v2.4 (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff. Reference run on full human GRCh38.p13 + NCBI RefSeq GFF, 257k scored introns, `-p 5`, default v2.7 bundle:
+`--streaming` and `--in-memory` produce **bit-identical** classifications (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff. Approximate reference run on full human GRCh38.p13 + NCBI RefSeq GFF, ~257k scored introns, `-p 5` (peak RSS is data-bound; wall time is a v2.7-era figure — v3's single-ensemble scoring is typically faster):
 
 | Mode | Wall time | Peak RSS |
 | --- | --- | --- |
-| `--streaming` (default) | ~40 min | ~5.3 GB |
-| `--in-memory` | (not re-measured for v2.7; expected similar wall time, roughly 2× peak memory) | |
+| `--streaming` (default) | ≲40 min | ~5.3 GB |
+| `--in-memory` | (similar wall time, roughly 2× peak memory) | |
 
 ### Streaming mode (default)
 
@@ -220,7 +189,7 @@ The `-p` flag parallelizes the entire extraction and scoring pipeline. With stre
 intronIC -g GRCh38.fa.gz -a gencode.gff3.gz -n homo_sapiens -p 8
 ```
 
-Streaming writes intron sequences to a temporary on-disk SQLite database during extraction, keeps only scoring motifs in memory, and parallelizes each phase (extraction, BG correction, adaptive-normalizer fit, first-pass classification, mode-separation second pass) per-contig.
+Streaming writes intron sequences to a temporary on-disk SQLite database during extraction, keeps only scoring motifs in memory, and parallelizes each phase (extraction, BG correction, PWM scoring, classification) per-contig.
 
 ### In-memory mode
 

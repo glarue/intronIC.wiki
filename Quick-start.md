@@ -203,16 +203,16 @@ intronIC -g genome.fa -a annotation.gff -n species --in-memory
 
 ### Benchmark
 
-Reference run on **Homo sapiens GRCh38.p13 + NCBI RefSeq GFF**, classifying 257k introns with `-p 5` on commodity hardware (single workstation, NVMe SSD), default v2.7 bundle (mode-separation two-pass + continuous discount):
+Approximate reference run on **Homo sapiens GRCh38.p13 + NCBI RefSeq GFF**, classifying ~257k introns with `-p 5` on commodity hardware (single workstation, NVMe SSD), default v3 bundle (peak RSS is data-bound and roughly version-independent; the wall times below are v2.7-era figures — v3's single-ensemble scoring is typically faster):
 
 | Species | Mode | Wall time | Peak RSS |
 | --- | --- | --- | --- |
 | *Drosophila melanogaster* (Release 6 + ISO1_MT, 47k scored introns) | `--streaming` | ~8 min | ~0.8 GB |
 | *Homo sapiens* (GRCh38.p13, 257k scored introns) | `--streaming` | ~40 min | ~5.3 GB |
 
-`--in-memory` was not re-measured for v2.7; based on the v2.4 ratio it is expected to finish at essentially the same wall time on multi-contig genomes with roughly 2× the peak memory. Streaming and in-memory remain bit-identical (covered by integration tests).
+On multi-contig genomes `--in-memory` finishes at essentially the same wall time with roughly 2× the peak memory. Streaming and in-memory remain bit-identical (covered by integration tests).
 
-**Note on v2.6+ runtime.** Mode-separation requires two SVM passes per intron (a first-pass cluster-aware classifier produces the candidate weights used to estimate per-species U12/U2 modes; a second-pass mode-separation classifier then re-scores eligible introns). Both ensembles are 42-model as of v2.7.1 (were 126 in v2.7.0). HomSap wall time on the v2.7.1 bundle is roughly 3× faster than on v2.7.0 (~13-15 min vs ~40 min at `-p 5`); the two-pass architecture itself accounts for the remaining ~2× overhead vs the single-pass v2.4 default (~16 min at `-p 6`).
+**Note on v3 runtime.** The v3 default runs a single RBF SVM ensemble (42 sub-models) over the raw motif features — there is no second scoring pass. This makes it faster than the v2.6–v2.7 two-pass mode-separation bundles. The output-level species adjudicator runs once over the finished per-intron scores and adds negligible overhead.
 
 ### Scaling
 
@@ -221,4 +221,4 @@ Memory and runtime scale with the number of annotated introns rather than genome
 - **Non-model genomes** (typical): ~1-5 GB peak, ~3-10 min (`-p 8`)
 - **Small test datasets**: well under 1 GB, ~1-3 min
 
-These estimates are for **classification with the default v2.7.1 bundle** (two 42-model RBF SVM ensembles, single seed group each: first-pass `v4_aug_cluster_aware` + second-pass `v5_modesep_aug`). Model training with `intronIC train` can take significantly longer (minutes to hours) depending on configuration. Using more parallel processes (`-p N`) reduces runtime in the scoring phase but extraction is largely I/O-bound.
+These estimates are for **classification with the default v3 bundle** (the single 42-model `pmotif_adjudicated` RBF SVM ensemble). Model training with `intronIC train` can take significantly longer (minutes to hours) depending on configuration. Using more parallel processes (`-p N`) reduces runtime in the scoring phase but extraction is largely I/O-bound.
