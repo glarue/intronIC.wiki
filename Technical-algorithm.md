@@ -302,7 +302,13 @@ The per-genome test presumes the genome has a U2 background to reference:
 
 The adjudicator's runtime scope is **motif-only** — no phylogeny, no snRNA. Taxonomy and snRNA evidence are used only at *calibration time* (to source the `loss_ceiling`/`bearer_floor` anchors from snRNA-confirmed losses and freshly-run divergent bearers), never by the runtime classifier. Conservatism comes from **abstention within support** (the gap and the `UNASSESSABLE` band): a future bearer more extreme than anything sampled lands in the gap and abstains rather than being mislabeled.
 
-Every `pmotif_adjudicated` run emits a per-species **tail-model diagnostic** — a sidecar `.tail_model.iic.json` and a figure `.plot.tail_model.iic.png` — that makes the decision visible: the genome's U2 background margins, the fitted U2 tail extrapolated into the call region, and the U12 calls that escape it (a loss genome's calls sit *inside* the tail's reach). See [Output files](Output-files#tail_modeliicjson).
+Every `pmotif_adjudicated` run emits a per-species **tail-model diagnostic** — a sidecar `.tail_model.iic.json` and a figure `.plot.tail_model.iic.png` — that makes the decision visible: the genome's U2 background margins (gray bars), the fitted U2 tail extrapolated into the call region (gray line), and the U12 calls that escape it (green; a loss genome's calls sit *inside* the tail's reach). See [Output files](Output-files#tail_modeliicjson).
+
+The contrast is clear when a bearer and a loss genome are placed side by side. In _D. melanogaster_ (`DETECTED`) the green calls stand well **above** the extrapolated U2 tail (`z_excess ≈ 9`); in _C. elegans_ (`NOT_DETECTED`) the handful of green calls fall **on** the fitted tail (`z_excess ≈ 0.6`) — i.e. they are no more numerous than the genome's own U2 background predicts at that motif strength, so no U12-type population is called.
+
+| _D. melanogaster_ — `DETECTED` | _C. elegans_ — `NOT_DETECTED` |
+|:---:|:---:|
+| <img src="images/drosophila_melanogaster.cds.example.plot.tail_model.iic.png" width="440" /> | <img src="images/caenorhabditis_elegans.cds.example.plot.tail_model.iic.png" width="440" /> |
 
 ---
 
