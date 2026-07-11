@@ -7,4 +7,5 @@
 * [Training data and PWMs](Training-data-and-PWMs)
 * [Example usage](Example-usage)
 * [Full usage info](Usage-info)
+* [Glossary](Glossary)
 * [About](About)

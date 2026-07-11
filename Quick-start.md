@@ -86,7 +86,7 @@ The required arguments for any classification run include a name (`-n`; see [not
 
 By default, `intronIC` **includes non-canonical introns**, considers **only the longest isoform of each gene**, and uses **streaming mode** for memory efficiency. Helpful arguments may include:
 
-* `-p`  parallel processes, which can significantly reduce runtime
+* `-p`  parallel processes, which reduce runtime
 
 * `-f cds`  use only `CDS` features to identify introns (by default, uses both `CDS` and `exon` features)
 
@@ -137,7 +137,7 @@ intronIC --config my_config.yaml -g genome.fa -a annotation.gff -n species
 
 ## Running on test dataset
 
-The easiest way to test intronIC is with the bundled test data:
+To test intronIC, use the bundled test data:
 
 ```bash
 intronIC test -p 4
@@ -159,7 +159,7 @@ If you prefer to manually test with specific files:
 intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
 ```
 
-The various output files contain different information about each intron; information can be cross-referenced by using the intron label (usually the first column of the file). An intron is classified **U12-type** when its `type_id` is `u12` (equivalently, when its adjusted score is ≥ 50). The `rel_score` column (2nd column) is centered on the 90% high-confidence threshold, so `rel_score > 0` marks the **high-confidence** U12-type subset — a stricter cutoff than the U12/U2 call itself. For example, here is a U12-type AT-AC intron from the `meta.iic` file (16 tab-delimited columns: `name`, `rel_score`, `dnts`, `motif_schematic`, `bp_context`, `bp_offset`, `length`, `parent`, `grandparent`, `index`, `family_size`, `frac_pos`, `phase`, `type_id`, `feature`, `attributes`):
+The various output files contain different information about each intron; information can be cross-referenced by using the intron label (usually the first column of the file). An intron is classified **U12-type** when its `type_id` is `u12` (equivalently, when its adjusted score is ≥ 50). The `rel_score` column (2nd column), centered on the 90% high-confidence threshold, marks the high-confidence U12-type subset when `> 0` (see [Output files](Output-files#rel_score) for the full definition). For example, here is a U12-type AT-AC intron from the `meta.iic` file (16 tab-delimited columns: `name`, `rel_score`, `dnts`, `motif_schematic`, `bp_context`, `bp_offset`, `length`, `parent`, `grandparent`, `index`, `family_size`, `frac_pos`, `phase`, `type_id`, `feature`, `attributes`):
 
 ```
 HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTCCTTAATT...AATAC|TCC	CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCAATAC	-12	50719	ENST00000614285	ENSG00000141837	1	47	0.035	2	u12	cds	corrected
@@ -179,7 +179,7 @@ awk -F'\t' '$2 != "NA" && $2 > 0' homo_sapiens.meta.iic
 
 ### Extract all annotated intron sequences
 
-If you just want to retrieve all annotated intron sequences (without classification), use the `extract` subcommand:
+To retrieve all annotated intron sequences without classification, use the `extract` subcommand:
 
 ```
 intronIC extract -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
@@ -193,7 +193,7 @@ By default, `intronIC` expects names in binomial (genus, species) form separated
 
 Output *files*, on the other hand, are named using the full name supplied via `-n`. If you'd prefer to have it leave whatever argument you supply to `-n` unmodified, use the `--na` flag.
 
-If you are running multiple versions of the same species and would like to keep the same species abbreviations in the output intron data, simply add a tag to the end of the name, e.g. "homo_sapiens.v2"; the tags within files will be consistent ("HomSap"), but the file names across runs will be distinct.
+If you are running multiple versions of the same species and would like to keep the same species abbreviations in the output intron data, add a tag to the end of the name, e.g. "homo_sapiens.v2"; the tags within files will be consistent ("HomSap"), but the file names across runs will be distinct.
 
 ## Resource usage
 
@@ -209,16 +209,7 @@ intronIC -g genome.fa -a annotation.gff -n species --in-memory
 
 ### Benchmark
 
-Approximate reference run on **Homo sapiens GRCh38.p13 + NCBI RefSeq GFF**, classifying ~257k introns with `-p 5` on commodity hardware (single workstation, NVMe SSD), default v3 bundle (peak RSS is data-bound and roughly version-independent; the wall times below are v2.7-era figures — v3's single-ensemble scoring is typically faster):
-
-| Species | Mode | Wall time | Peak RSS |
-| --- | --- | --- | --- |
-| *Drosophila melanogaster* (Release 6 + ISO1_MT, 47k scored introns) | `--streaming` | ~8 min | ~0.8 GB |
-| *Homo sapiens* (GRCh38.p13, 257k scored introns) | `--streaming` | ~40 min | ~5.3 GB |
-
-On multi-contig genomes `--in-memory` finishes at essentially the same wall time with roughly 2× the peak memory. Streaming and in-memory remain bit-identical (covered by integration tests).
-
-**Note on v3 runtime.** The v3 default runs a single RBF SVM ensemble (42 sub-models) over the raw motif features — there is no second scoring pass. This makes it faster than the v2.6–v2.7 two-pass mode-separation bundles. The output-level species adjudicator runs once over the finished per-intron scores and adds negligible overhead.
+For reference wall-clock and peak-memory figures (*Drosophila* and full human), see [Technical details — Memory and performance](Technical-algorithm#memory-and-performance).
 
 ### Scaling
 

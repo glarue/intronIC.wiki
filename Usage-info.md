@@ -165,7 +165,7 @@ Examples:
   # Test installation with bundled data
   intronIC test -p 4
 
-  # Train a model on reference data (no genome needed!)
+  # Train a model on reference data (no genome or annotation required)
   intronIC train -n homo_sapiens
 
   # Classify introns with pretrained model (uses streaming mode by default)

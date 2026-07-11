@@ -35,7 +35,7 @@ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz \
          -n homo_sapiens
 ```
 
-This works for virtually all species. You can optionally specify a custom model:
+This works for most species. You can optionally specify a custom model:
 
 ```bash
 intronIC -g genome.fa -a annotation.gff -n species --model custom.model.pkl
@@ -161,7 +161,7 @@ performance:
 
 ## Note on legacy normalization / discount flags
 
-intronIC v3 scores the **background-corrected raw motif log-odds** directly — there is no per-species z-normalization, and all per-species adaptation now lives in the output-level [species adjudicator](Technical-algorithm#species-adjudicator). The old normalization and continuous-discount workflows have been removed. The corresponding flags — `--normalizer-mode`, `--load-normalizer`, `--save-normalizer`, `--no-continuous-discount`, and the `--discount-*` family — are now **accepted-but-ignored no-ops**, retained only so older command lines still run. No normalizer setup is required for any genome size; single-intron and tiny-annotation runs work out of the box.
+intronIC v3 scores the background-corrected raw motif log-odds directly, so the v2.5–v2.7 normalization, mode-separation, and continuous-discount flags are accepted but ignored (no-ops), retained only so older command lines still run. No normalizer setup is required for any genome size. See [Usage info](Usage-info#v3-note-removed-architecture-flags-are-no-ops) for the full list of no-op flags.
 
 ## Parallel processing
 
@@ -175,12 +175,7 @@ The `-p` flag parallelizes the entire extraction and scoring pipeline. With stre
 
 ## Memory modes
 
-`--streaming` and `--in-memory` produce **bit-identical** classifications (covered by `tests/integration/test_streaming_equivalence.py`); the choice is purely a runtime/memory tradeoff. Approximate reference run on full human GRCh38.p13 + NCBI RefSeq GFF, ~257k scored introns, `-p 5` (peak RSS is data-bound; wall time is a v2.7-era figure — v3's single-ensemble scoring is typically faster):
-
-| Mode | Wall time | Peak RSS |
-| --- | --- | --- |
-| `--streaming` (default) | ≲40 min | ~5.3 GB |
-| `--in-memory` | (similar wall time, roughly 2× peak memory) | |
+`--streaming` and `--in-memory` produce bit-identical classifications; the choice is purely a runtime/memory tradeoff. See [Technical details — Memory and performance](Technical-algorithm#memory-and-performance) for reference wall-clock and peak-memory figures.
 
 ### Streaming mode (default)
 

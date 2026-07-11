@@ -35,7 +35,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)      100.0   TTTCAGCTCAAATTCTCAAGAGCAA
 ```
 
 1. label (without score tag)
-2. score — the (first-pass) SVM U12-type probability (0–100), or `NA` if unscored. **This is not the adjudicated call** — use `type_id` in `score_info.iic`/`meta.iic` for the final U12/U2 label
+2. score — the (first-pass) SVM U12-type probability (0–100), or `NA` if unscored. **This is not the adjudicated call** — use `type_id` in `score_info.iic`/`meta.iic` for the final U12-type/U2-type label
 3. upstream (5′ exon) sequence (100 nt by default, configurable via `--flank-len`)
 4. intron sequence
 5. downstream (3′ exon) sequence (100 nt by default, configurable via `--flank-len`)
@@ -73,7 +73,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 ```
 
 1. label
-2. `rel_score` — signed, centered on the 90% high-confidence threshold, range ≈ [−90, +10]; `> 0` marks a high-confidence U12 call. `rel_score < 0` means "below the 90% threshold", **not** "U2". Synced from `score_info.iic`
+2. `rel_score` — signed, centered on the 90% high-confidence threshold, range ≈ [−90, +10]; `> 0` marks a high-confidence U12-type call. `rel_score < 0` means "below the 90% threshold", **not** "U2-type". Synced from `score_info.iic`
 3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
 4. motif string (5', U12/U2 BPS, 3')
 5. BPS location in context of 3' end
@@ -98,8 +98,8 @@ Columns marked **[S]** are per-species constants (identical on every row); all o
 | # | Column | Meaning |
 |---|--------|---------|
 | 1 | `name` | intron label |
-| 2 | `rel_score` | *(adjudicator-overwritten)* `= adjusted_score − 90`; range ≈ [−90, +10]; `> 0` ⇔ high-confidence U12 |
-| 3 | `svm_score` | first-pass ensemble U12 probability ×100 (isotonic). **Not** the call column |
+| 2 | `rel_score` | *(adjudicator-overwritten)* `= adjusted_score − 90`; range ≈ [−90, +10]; `> 0` ⇔ high-confidence U12-type |
+| 3 | `svm_score` | first-pass ensemble U12-type probability ×100 (isotonic). **Not** the call column |
 | 4 | `5'_seq` | 5′SS sequence used for scoring |
 | 5 | `5'_raw` | 5′SS raw motif log-odds (U12/U2), background-corrected |
 | 6 | `bp_seq` | branch-point sequence (U12 BPS model) |
@@ -123,13 +123,13 @@ Columns marked **[S]** are per-species constants (identical on every row); all o
 | 24 | `ppt_t_weighted` | T-weighted PPT score |
 | 25 | `adjusted_score` | *(adjudicator-overwritten)* `= 100·P_adj`; the 0–100 calling scale |
 | 26 | `ensemble_sigma` | SD of per-intron probability across the 42 ensemble models (uncertainty) |
-| 27 | **`P_motif`** | **authoritative motif probability** `σ(2.796·margin − 1.178)`; species-agnostic, Platt-calibrated |
-| 28 | `z_excess` **[S]** | primary species statistic: Poisson significance of the strong-call *count* vs the genome's own U2 tail |
+| 27 | **`P_motif`** | **authoritative motif probability** `σ(2.796·margin − 1.178)` on the [ensemble margin](Glossary#ensemble-margin); species-agnostic, Platt-calibrated |
+| 28 | [`z_excess`](Glossary#z_excess) **[S]** | primary species statistic: Poisson significance of the strong-call *count* vs the genome's own U2-type tail |
 | 29 | `cs_p95` **[S]** | 95th pct of the un-clipped call margins (call strength); strength-gate co-fallback |
 | 30 | `p_gumbel_p95` **[S]** | primary strength driver: per-genome Gumbel tail-prob at `cs_p95`; `≤ 0.01` ⇒ DETECTED |
 | 31 | `cs_p95_lo` **[S]** | bootstrap CI lower bound of `cs_p95` (annotation, not a gate) |
 | 32 | `cs_p95_hi` **[S]** | bootstrap CI upper bound of `cs_p95` (annotation) |
-| 33 | **`motif_category`** **[S]** | **authoritative species gate**: `DETECTED` / `INCONCLUSIVE` / `NOT_DETECTED` / `UNASSESSABLE` |
+| 33 | **[`motif_category`](Glossary#motif_category)** **[S]** | **authoritative species gate**: `DETECTED` / `INCONCLUSIVE` / `NOT_DETECTED` / `UNASSESSABLE` |
 | 34 | `q` **[S]** | *(legacy)* back-compat gate ∈ {0,1}: 0 iff `NOT_DETECTED` |
 | 35 | `P_adj` | *(legacy)* `= q·P_motif`; still feeds `adjusted_score`/`rel_score`/`type_id` |
 | 36 | `P_adj_lo` | *(legacy)* CI collapsed to a point |
@@ -140,12 +140,12 @@ Columns marked **[S]** are per-species constants (identical on every row); all o
 
 ### `metrics.iic.json`
 
-Per-species aggregate summary written alongside each output (26 keys, all always present; adjudicator statistics become JSON `null` when the genome's U2 tail can't be referenced):
+Per-species aggregate summary written alongside each output (26 keys, all always present; adjudicator statistics become JSON `null` when the genome's U2-type tail can't be referenced):
 
 | Field | Meaning |
 |---|---|
 | `total_introns` | Introns written to output (superset; includes unscored/omitted rows) |
-| `threshold` | High-confidence / `rel_score`-centering threshold (90.0). **Not** the call boundary — the U12 call is `adjusted_score ≥ 50` |
+| `threshold` | High-confidence / `rel_score`-centering threshold (90.0). **Not** the call boundary — the U12-type call is `adjusted_score ≥ 50` |
 | `total_genes` | Genes processed |
 | `total_introns_generated` | All introns generated from CDS across isoforms, pre-dedup/filter |
 | `total_scored` | Introns scored + classified (`= u12_count + u2_count`) |
@@ -153,17 +153,17 @@ Per-species aggregate summary written alongside each output (26 keys, all always
 | `model_path` | Absolute path of the loaded model `.pkl` |
 | `streaming_mode` | `per_contig` or `in_memory` |
 | `normalizer_used` | `"none (raw features)"` — legacy/no-op field |
-| `u12_count` | Scored U12 calls (`type_id == u12`) |
-| `u2_count` | Scored U2 calls |
-| `high_confidence_u12` | Strong U12 subset (`rel_score > 0` ≡ `P_motif ≥ 0.9`); `≤ u12_count` |
+| `u12_count` | Scored U12-type calls (`type_id == u12`) |
+| `u2_count` | Scored U2-type calls |
+| `high_confidence_u12` | Strong U12-type subset (`rel_score > 0` ≡ `P_motif ≥ 0.9`); `≤ u12_count` |
 | `u12_percentage` | `u12_count / total_scored · 100` |
 | `high_confidence_percentage` | `high_confidence_u12 / total_scored · 100` |
-| `u12_boundaries` | Terminal-dinucleotide tally over U12 calls (top-20). `AT-AC` = the diagnostic minor subtype |
-| `u2_boundaries` | Same over U2 calls |
-| `high_confidence_u12_boundaries` | Dinucleotide tally over the HC U12 subset |
-| `high_confidence_u12_by_feature` | HC U12 split by `cds`/`exon` |
+| `u12_boundaries` | Terminal-dinucleotide tally over U12-type calls (top-20). `AT-AC` = the diagnostic minor subtype |
+| `u2_boundaries` | Same over U2-type calls |
+| `high_confidence_u12_boundaries` | Dinucleotide tally over the HC U12-type subset |
+| `high_confidence_u12_by_feature` | HC U12-type split by `cds`/`exon` |
 | `motif_category` | Species gate (`DETECTED`/`INCONCLUSIVE`/`NOT_DETECTED`/`UNASSESSABLE`) |
-| `z_excess` | Primary population statistic (`null` if the U2 tail can't be fit) |
+| `z_excess` | Primary population statistic (`null` if the U2-type tail can't be fit) |
 | `cs_p95` | Call strength (95th pct of the call margins) |
 | `p_gumbel_p95` | Strength-gate driver (per-genome Gumbel outlier prob) |
 | `cs_p95_lo` | CI annotation on `cs_p95` |
@@ -175,7 +175,7 @@ Totals nest: `total_introns_generated ⊋ total_introns ⊋ total_scored`; `u12_
 
 ### `tail_model.iic.json`
 
-A per-species adjudicator sidecar (emitted by the `pmotif_adjudicated` bundle) holding the fitted U2-tail model and the numbers behind `motif_category`. Always-present keys include `params_version`, `platt_a`/`platt_c`, `call_threshold` (0.90), `u2_threshold` (0.50), `n_u2`, `n_call`, `z_excess`, `cs_p95`, `p_gumbel_p95`, `motif_category`, `call_margins` (the per-call ensemble margins), and `assessable`/`reason`. When the genome has ≥ 200 U2 introns it also carries the fitted EVT tail (`med`, `mad`, `q90`, `lam`, `exp_max`, plus a pre-binned U2 histogram). This sidecar drives the per-species **tail-model diagnostic plot** (`.plot.tail_model.iic.png`), which shows the U2 background margins, the fitted U2 tail extrapolated into the call region, and the U12 calls that escape it.
+A per-species adjudicator sidecar (emitted by the `pmotif_adjudicated` bundle) holding the fitted U2-tail model and the numbers behind `motif_category`. Always-present keys include `params_version`, `platt_a`/`platt_c`, `call_threshold` (0.90), `u2_threshold` (0.50), `n_u2`, `n_call`, `z_excess`, `cs_p95`, `p_gumbel_p95`, `motif_category`, `call_margins` (the per-call ensemble margins), and `assessable`/`reason`. When the genome has ≥ 200 U2-type introns it also carries the fitted [EVT](Glossary) tail (`med`, `mad`, `q90`, `lam`, `exp_max`, plus a pre-binned U2-type histogram). This sidecar drives the per-species **tail-model diagnostic plot** (`.plot.tail_model.iic.png`), which shows the U2-type background margins, the fitted U2-type tail extrapolated into the call region, and the U12-type calls that escape it.
 
 ---
 
@@ -183,7 +183,7 @@ A per-species adjudicator sidecar (emitted by the `pmotif_adjudicated` bundle) h
 
 ### `P_motif` (0–1) — the motif probability
 
-The species-agnostic, Platt-calibrated probability that an intron's **motif** is U12-type, `P_motif = σ(2.796·margin − 1.178)` on the SVM ensemble margin. It does not depend on how many U12 introns the genome has, so you can threshold it post-hoc at whatever confidence you need:
+The species-agnostic, Platt-calibrated probability that an intron's **motif** is U12-type, `P_motif = σ(2.796·margin − 1.178)` on the SVM [ensemble margin](Glossary#ensemble-margin). It does not depend on how many U12-type introns the genome has, so you can threshold it post-hoc at whatever confidence you need:
 
 | `P_motif` | `adjusted_score` (non-`NOT_DETECTED` genome) | Interpretation |
 |-----------|----------------------------------------------|----------------|
@@ -199,7 +199,7 @@ The species-agnostic, Platt-calibrated probability that an intron's **motif** is
 
 ### `rel_score`
 
-`rel_score = adjusted_score − 90` (range ≈ [−90, +10]). It is **signed and centered on the 90% high-confidence threshold**, not on the U12/U2 boundary: `rel_score > 0` ⇔ `adjusted_score > 90` ⇔ high-confidence U12. `rel_score < 0` means "below the 90% threshold", **not** "anti-U12" — a U2 call and a sub-high-confidence U12 call are both negative.
+`rel_score = adjusted_score − 90` (range ≈ [−90, +10]). It is **signed and centered on the 90% high-confidence threshold**, not on the U12-type/U2-type boundary: `rel_score > 0` ⇔ `adjusted_score > 90` ⇔ high-confidence U12-type. `rel_score < 0` means "below the 90% threshold", **not** "anti-U12-type" — a U2-type call and a sub-high-confidence U12-type call are both negative.
 
 ### Raw motif log-odds
 
@@ -211,13 +211,13 @@ Each motif region's raw score is a background-corrected log-odds ratio `log₂(P
 
 ### Finding U12-type introns
 
-The authoritative per-intron call is `type_id` (`score_info.iic` col 38, or `meta.iic` col 14). Filtering on `rel_score > 0` selects the **high-confidence** U12 subset.
+The authoritative per-intron call is `type_id` (`score_info.iic` col 38, or `meta.iic` col 14). Filtering on `rel_score > 0` selects the **high-confidence** U12-type subset.
 
 ```bash
-# All U12 calls, from meta.iic (col 14 = type_id)
+# All U12-type calls, from meta.iic (col 14 = type_id)
 awk -F'\t' '$14=="u12"' species.meta.iic
 
-# High-confidence U12s, from meta.iic (col 2 = rel_score, > 0 ⇔ adjusted_score > 90)
+# High-confidence U12-type introns, from meta.iic (col 2 = rel_score, > 0 ⇔ adjusted_score > 90)
 awk -F'\t' '($2!="NA" && $2>0)' species.meta.iic
 
 # From bed.iic (col 5 = adjusted_score, the adjudicated calling scale)

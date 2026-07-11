@@ -27,7 +27,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
    - Per-intron ensemble **margin** → **`P_motif`** = σ(2.796·margin − 1.178): a species-agnostic, Platt-calibrated motif probability
 
 4. **Stage 4: Species adjudication**
-   - Per-species `z_excess` (Poisson significance of the strong-call *count* vs the genome's own U2 tail) + a per-genome strength gate → **`motif_category`** ∈ {`DETECTED`, `INCONCLUSIVE`, `NOT_DETECTED`, `UNASSESSABLE`}
+   - Per-species `z_excess` (Poisson significance of the strong-call *count* vs the genome's own U2-type tail) + a per-genome strength gate → **`motif_category`** ∈ {`DETECTED`, `INCONCLUSIVE`, `NOT_DETECTED`, `UNASSESSABLE`}
    - Anchors `loss_ceiling_z = 2.60`, `bearer_floor_z = 5.50`; strength gate `p_gumbel_p95 ≤ 0.01` (co-fallback `cs_p95 ≥ 5.0`)
 
 5. **Stage 5: Calling**
@@ -89,7 +89,7 @@ Default scoring windows:
 |--------|-------------|-------|-----|--------|-------------|
 | 5' SS | Intron 5' end | -3 | +9 | 12 bp | Includes last 3 bp of upstream exon |
 | Branch point | Intron 3' end | -55 | -5 (clamped at 3'SS boundary) | up to 50 bp | Search window, clamped to exclude 3'SS region |
-| 3' SS | Intron 3' end | -6 | +4 | 10 bp | Core acceptor only (excludes PPT) |
+| 3' SS | Intron 3' end | -6 | +4 | 10 bp | Core acceptor only (excludes the polypyrimidine tract, PPT) |
 
 **Non-overlapping regions:** The branch point search window is clamped at the 3'SS scoring boundary to prevent feature overlap. For a 100 bp intron, the BP search region covers positions 45–93 and the 3'SS covers 94–100.
 
@@ -169,11 +169,11 @@ scoring:
 
 **v3 has no normalization stage.** Earlier versions (v2.3–v2.7) fit a per-species robust z-scaler — and, at v2.6–v2.7, a mode-separation re-z-scoring — before classification. That entire z-normalization layer was **removed in v3** after the eval-corpus work showed per-species z-normalization *hurts* cross-species discrimination: it manufactures false positives in U12-absent species ("z-inflation"). The classifier now operates directly on the **background-corrected raw motif log-odds**.
 
-Every intron is scored by a **single** calibrated RBF SVM ensemble (`pmotif_adjudicated`, `model_id = pmotif_adjudicated_v23corpus_C200_g0.001`). The per-intron ensemble **margin** (`decision_function`) is mapped through a frozen **Platt** calibration to **`P_motif`**:
+Every intron is scored by a **single** calibrated RBF SVM ensemble (`pmotif_adjudicated`, `model_id = pmotif_adjudicated_v23corpus_C200_g0.001`). The per-intron **ensemble margin** — the SVC `decision_function`, also called the decision distance (all three names denote the same signed distance from the hyperplane, used throughout as *ensemble margin*) — is mapped through a frozen **Platt** calibration to **`P_motif`**:
 
 $$P_{\text{motif}} = \sigma(2.796 \cdot \text{margin} - 1.178)$$
 
-`P_motif` is a **species-agnostic** motif probability: a textbook `GTATCC` U12 scores ~0.99 regardless of how many U12 siblings its genome has. It is calibrated on the per-intron continuum (leave-clade-out ECE ≈ 7×10⁻⁴), so a user can threshold it post-hoc at any confidence level (0.75 / 0.90 / 0.99). This is the cross-species-comparable score that per-species z-normalization was originally meant to provide — without the z-inflation that broke on divergent species like *Amborella* and *Oryza*.
+The constants `(2.796, −1.178)` are a frozen sigmoid fit of the ensemble margin against the binary U12-type/U2-type training labels; they are preserved across adjudicator gate re-stamps and are not retrained. `P_motif` is a **species-agnostic** motif probability: a textbook `GTATCC` U12-type site scores ~0.99 regardless of how many U12-type siblings its genome has. It is calibrated on the per-intron continuum — leave-clade-out (each broad clade held out in turn, then scored by a model trained on the rest) expected calibration error (ECE, the mean gap between predicted probability and observed frequency) ≈ 7×10⁻⁴ — so a user can threshold it post-hoc at any confidence level (0.75 / 0.90 / 0.99). This is the cross-species-comparable score that per-species z-normalization was originally meant to provide — without the z-inflation that broke on divergent species like *Amborella* and *Oryza*.
 
 ### Feature space
 
@@ -185,9 +185,9 @@ The model scores **6 declared raw features** per intron:
 - `3'_raw` — 3′SS raw motif log-odds, background-corrected
 
 **Branch-point geometry + support (3):**
-- `bp_offset` — branch-point adenosine distance from the 3′SS (negative integer; U12 clusters at −10…−15, U2 more dispersed at −20…−35)
-- `bp_scan_confidence` — log₂(best/mean) of U12-type BPS PWM scores across the scan window (motif sharpness; U12 introns peak more sharply)
-- `support2_raw` — the second-largest of `max(0, 5'_raw)`, `max(0, bp_raw)`, `max(0, 3'_raw)`; encodes "at least two regions positively support U12". Zero when only one site is positive.
+- `bp_offset` — branch-point adenosine distance from the 3′SS (negative integer; U12-type branch points cluster at −10…−15, U2-type more dispersed at −20…−35)
+- `bp_scan_confidence` — log₂(best/mean) of U12-type BPS PWM scores across the scan window (motif sharpness; U12-type introns peak more sharply)
+- `support2_raw` — the second-largest of `max(0, 5'_raw)`, `max(0, bp_raw)`, `max(0, 3'_raw)`; encodes "at least two regions positively support a U12-type call". Zero when only one site is positive.
 
 **6 declared vs 9 fitted (caveat).** Those are the 6 inputs the predictor feeds and what `score_info.iic` stores. Inside each sub-model's sklearn pipeline (`BothEndsStrongTransformer → StandardScaler → SVC`) the transformer deterministically appends **3 engineered interaction terms**, so the fitted `SVC` operates on **9** features (`n_features_in_ = 9`):
 - `corr_5_bp = min(⌊5'⌋₊, ⌊BP⌋₊)`
@@ -200,17 +200,17 @@ These carry no new measurement — they only re-express the 5′/BP/3′ interac
 
 Each sub-model is an RBF (radial basis function) kernel `SVC`:
 
-- **Kernel:** RBF (nonlinear boundary, can learn local patterns)
+- **Kernel:** RBF (radial basis function)
 - **Hyperparameters:** C = 200, γ = 0.001 (jointly grid-searched on the multispecies corpus)
 - **Class weights:** balanced, to handle the ~0.5% U12-type prevalence
 
-The RBF kernel lets the classifier learn curved boundaries — for example, requiring both a strong donor **and** a strong branch point for a confident U12 call, rather than letting one compensate for the other as a linear model would.
+The RBF kernel lets the classifier learn curved boundaries — for example, requiring both a strong donor **and** a strong branch point for a confident U12-type call, rather than letting one compensate for the other as a linear model would.
 
 ### Probability calibration
 
-The raw `SVC` outputs decision distances (signed distance from the hyperplane); two calibrations are derived from them:
+The raw `SVC` outputs the ensemble margins defined above; two calibrations are derived from them:
 
-- **`svm_score`** (column 3 of `score_info.iic`) is the ensemble's mean **isotonic**-calibrated U12 probability (×100), retained for auditability. Isotonic was selected over sigmoid by log-loss during training.
+- **`svm_score`** (column 3 of `score_info.iic`) is the ensemble's mean **isotonic**-calibrated U12-type probability (×100), retained for auditability. Isotonic was selected over sigmoid by log-loss during training.
 - **`P_motif`** (the call-driving score) is the **Platt** calibration of the ensemble **margin**, *not* the isotonic probability — the isotonic output saturates at 0/1 and discards the margin-strength information the adjudicator needs.
 
 ### Ensemble
@@ -225,7 +225,7 @@ The v3 default bundle (`default_pretrained.model.pkl`) is the `pmotif_adjudicate
 
 ### Training corpus
 
-- **41,333 introns** — **10,003 U12-type positives** + **31,330 U2-type and hard-negative records** — drawn from **97 species across 14 broad evolutionary clades** (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others), with a further **5 species held out for evaluation** (790 positives).
+- **41,333 introns** — **10,003 U12-type positives** + **31,330 U2-type and hard-negative records** (a [hard negative](Glossary#hard-negative) is a U2-type intron whose motif closely mimics a U12-type site, so it sits near the decision boundary and sharpens it) — drawn from **97 species across 14 broad evolutionary clades** (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others), with a further **5 species held out for evaluation** (790 positives).
 - Per-intron labels are assigned by **comparative genomic analysis** (Intron Position Analysis / orthology across species): each intron's classification is supported by orthology evidence from multiple species, rather than a single reference annotation.
 - The corpus ships as sequences at `u{12,2}_reference_multispecies.introns.iic.gz` (full intron sequences with 50 bp flanks per side); the legacy human-anchored v2.3 references remain bundled as `u{12,2}_reference_human.introns.iic.gz`. See [Training data and PWMs](Training-data-and-PWMs).
 - **PWMs are unchanged from v2.3** — the 5′/3′SS PWMs from a ~580-intron human + IPA-conserved gold standard, and the 12 bp BPS PWMs from CoLa-seq empirical branch-point positions ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)). The v3 effort happened entirely at the SVM/adjudicator layer.
@@ -234,15 +234,15 @@ The v3 default bundle (`default_pretrained.model.pkl`) is the `pmotif_adjudicate
 
 The bundle carries version-pinned calibration constants (a gate change is a **re-stamp, not a retrain** — the Platt/anchors are preserved):
 
-- **Platt** (margin → `P_motif`): `(a, c) = (2.796, −1.178)`.
-- **Adjudicator** (`ADJUDICATOR_PARAMS_VERSION = zexcess_gap_pgumbel_cs_2026-07-03`): anchors `loss_ceiling_z = 2.60`, `bearer_floor_z = 5.50`; strength gate `p_gumbel_threshold = 0.01`, `cs_point_threshold = 5.0`, `cs_min_calls = 3`; `min_u2 = 200`.
+- **Platt** (margin → `P_motif`): `(a, c) = (2.796, −1.178)` (the frozen sigmoid fit described in Stage 3).
+- **Adjudicator** (`ADJUDICATOR_PARAMS_VERSION = zexcess_gap_pgumbel_cs_2026-07-03`): anchors `loss_ceiling_z = 2.60`, `bearer_floor_z = 5.50`; strength gate `p_gumbel_threshold = 0.01`, `cs_point_threshold = 5.0`, `cs_min_calls = 3` (the minimum number of calls needed to evaluate an upper-tail percentile); `min_u2 = 200` (the minimum U2-type introns needed to fit a per-genome EVT tail; below it a genome falls to `LOW_N` → `UNASSESSABLE`).
 
 The ensemble uses **isotonic** regression for the `svm_score` probability (selected over sigmoid by log-loss). Training a fresh ensemble with `intronIC train --scoring-mode pmotif_adjudicated` emits a valid, runnable bundle, but the frozen Platt/adjudicator constants are ensemble-specific and would need re-fitting for a production-grade custom bundle.
 
 ### Evaluation
 
-- **Raw motif features beat z-normalization** on cross-species discrimination: leave-clade-out real-classifier AUC **0.916** (raw) vs **0.786** (z), with the entire gain on the z-inflated loss-species false-positive class.
-- **Loss-FP control:** across 19 snRNA-confirmed U12-absent genomes (every U12-absent clade — green algae, ciliates, Apicomplexa, Dikarya fungi, nematodes, kinetoplastids, microsporidians, diplomonads), `P_motif ≥ 0.9` gives a **median 3, max 15** motif-strong calls per genome — the irreducible motif floor, with no inflation anywhere.
+- **Raw motif features beat z-normalization** on cross-species discrimination: leave-clade-out real-classifier area under the ROC curve (AUC) **0.916** (raw) vs **0.786** (z), with the entire gain on the z-inflated loss-species false-positive class.
+- **Loss-FP control:** across 19 snRNA-confirmed U12-absent genomes (every U12-absent clade — green algae, ciliates, Apicomplexa, Dikarya fungi, nematodes, kinetoplastids, microsporidians, diplomonads), `P_motif ≥ 0.9` gives a **median 3, max 15** motif-strong calls per genome — the irreducible motif floor, with no inflation.
 - **Adjudicator:** leave-clade-out validation shows **0 cross-errors** — held-out genomes never mis-cross the gap; the worst case is an honest `INCONCLUSIVE`.
 
 Prior architectures remain accessible: legacy z-normalization / mode-separation bundles are reproducible from the `pre-zstack-removal` git tag (they are rejected at load by the v3 code, which is raw-feature only).
@@ -251,60 +251,62 @@ Prior architectures remain accessible: legacy z-normalization / mode-separation 
 
 ## Species adjudicator
 
-All per-species adaptation lives in a single **output-level** layer that sits on top of the per-intron `P_motif` scores and makes the per-species U12-motif population call. It emits **two independent quantities**, reported separately (never fused into one thresholded score — that fusion was the core mistake of the superseded design):
+All per-species adaptation lives in a single **output-level** layer that sits on top of the per-intron `P_motif` scores and makes the per-species U12-type motif population call. It emits **two independent quantities**, reported separately (never fused into one thresholded score — that fusion was the core mistake of the superseded design):
 
 1. **`P_motif`** — the per-intron, species-agnostic motif probability (Stage 3).
 2. **`motif_category`** — a per-species gate over the genome's `P_motif` calls: one of **`DETECTED` / `INCONCLUSIVE` / `NOT_DETECTED` / `UNASSESSABLE`**, reported with the continuous `z_excess` alongside.
 
 ### `z_excess` — the population statistic
 
-The gate's primary driver is **`z_excess`**: the **Poisson significance of the count** of strong calls (`P_motif ≥ 0.9`) against what the genome's **own U2 background tail** predicts. A Gumbel EVT null is fit to the genome's U2 margin tail and extrapolated into the call region; `z_excess` asks whether there are significantly more high-margin introns than U2's own tail would throw up by chance. A **loss**'s motif-strong FPs *are* the U2 tail (`z_excess ≈ 0`); a **bearer** has a separate population U2 cannot explain (large `z_excess`). Referencing the count to each genome's own U2 tail is robust at both genome-size extremes (unlike raw call count, which inflates on huge genomes).
+The gate's primary driver is **`z_excess`**: the **Poisson significance** — how many standard deviations above expectation, under a Poisson count model — of the number of strong calls (`P_motif ≥ 0.9`) against what the genome's **own U2-type background tail** predicts. A Gumbel extreme-value null — extreme-value theory (EVT) studies the distribution of the maximum of many independent draws, which converges to a Gumbel distribution ([Coles 2001](#references)) — is fit to the genome's U2-type margin tail and extrapolated into the call region; `z_excess` asks whether there are significantly more high-margin introns than the U2-type tail would throw up by chance. A **[loss](Glossary#loss)** (a lineage that has lost the minor spliceosome and so carries no U12-type introns) has motif-strong false positives that *are* the U2-type tail (`z_excess ≈ 0`); a **[bearer](Glossary#bearer)** (a lineage that still carries U12-type introns) has a separate population the U2-type tail cannot explain (large `z_excess`). Referencing the count to each genome's own U2-type tail is robust at both genome-size extremes (unlike raw call count, which inflates on huge genomes).
 
 ### The gate
 
 `classify_motif_category` evaluates, in order:
 
 ```
-if z_excess is not finite:                          -> UNASSESSABLE   # no per-genome U2 null (LOW_N / unfit tail)
-if z_excess >= bearer_floor_z (5.50):               -> DETECTED       # count gate: a clear U12 population
+if z_excess is not finite:                          -> UNASSESSABLE   # no per-genome U2-type null (LOW_N / unfit tail)
+if z_excess >= bearer_floor_z (5.50):               -> DETECTED       # count gate: a clear U12-type population
 if n_calls >= 3 and (p_gumbel_p95 <= 0.01           # PRIMARY strength gate
                      or cs_p95 >= 5.0):              -> DETECTED       # CO-FALLBACK (null-free)
-if z_excess <= loss_ceiling_z (2.60):               -> NOT_DETECTED   # calls consistent with the U2 background
+if z_excess <= loss_ceiling_z (2.60):               -> NOT_DETECTED   # calls consistent with the U2-type background
 else:                                               -> INCONCLUSIVE   # the gap [2.60, 5.50): abstain, corroborate
 ```
+
+The two anchors are empirical, not tuned knobs. `loss_ceiling_z = 2.60` is the highest `z_excess` reached by any snRNA-confirmed U12-loss genome in the calibration panel (*Aspergillus coremiiformis*, which retains only u4atac/u6atac). `bearer_floor_z = 5.50` is a **trust** threshold rather than a separator: it was widened from an earlier 4.00 because the near-floor zone is genuinely mixed (the loss *Monocercomonoides* at `z_excess ≈ 4.24` sits adjacent to the bearer *Blyttiomyces* at `z_excess ≈ 4.54`), so the gap between the two anchors is treated as abstention territory rather than forced into a call.
 
 **Ordering matters:** the **strength gate is checked before the loss ceiling**, so a genome whose `z_excess` sits *below* 2.60 (count-wise loss territory) but which has a few genuinely strong calls is **rescued to `DETECTED`** — the divergent-bearer recovery path (e.g. the oomycete *Achlya hypogyna*: `z_excess ≈ 2.13` but `cs_p95 ≈ 7.3` → `DETECTED`, snRNA-corroborated).
 
 ### The strength gate
 
-`z_excess` is a **count** statistic, so it is blind to a divergent bearer with only a *few* genuinely strong U12 calls. The strength gate fixes this by evaluating the **same per-genome Gumbel U2 null at the call upper tail**: `p_gumbel_p95 = P(the genome's own U2 background produces a max ≥ the call cs_p95)`, where `cs_p95` is the 95th percentile of the **un-clipped** ensemble margins on the calls. `p_gumbel_p95 ≤ 0.01` means "these strong calls are a ~1% outlier against this genome's own U2 noise" → `DETECTED`. It is composition-adaptive (judged against each genome's own tail), which is why it replaced the earlier tuned constant `cs_p95 ≥ 5.0` as the primary driver (`cs_p95 = 5.0 ↔ p_gumbel_p95 ≈ 0.005`); `cs_p95 ≥ 5.0` is retained as a null-free **co-fallback** for marginal EVT fits. Recovery is no-regression by construction (the worst loss's `p_gumbel_p95 = 0.044`, well above 0.01).
+`z_excess` is a **count** statistic, so it is blind to a divergent bearer with only a *few* genuinely strong U12-type calls. The strength gate fixes this by evaluating the **same per-genome Gumbel U2-type null at the call upper tail**: `p_gumbel_p95 = P(the genome's own U2-type background produces a max ≥ the call cs_p95)`, where `cs_p95` is the 95th percentile of the **un-clipped** ensemble margins on the calls. `p_gumbel_p95 ≤ 0.01` means "these strong calls are a ~1% outlier against this genome's own U2-type noise" → `DETECTED`. It is composition-adaptive (judged against each genome's own tail), which is why it replaced the earlier tuned constant `cs_p95 ≥ 5.0` as the primary driver (`cs_p95 = 5.0 ↔ p_gumbel_p95 ≈ 0.005`); `cs_p95 ≥ 5.0` is retained as a null-free **co-fallback** for marginal EVT fits. Recovery is no-regression by construction (the worst loss's `p_gumbel_p95 = 0.044`, well above 0.01).
 
 ### What the categories mean (and do not)
 
-`motif_category` names the **motif evidence for a U12 population**, not biological bearer/loss truth:
+`motif_category` names the **motif evidence for a U12-type population**, not biological bearer/loss truth:
 
-- **`DETECTED`** — a U12-motif population is present, by motif. *Corroborate downstream* — not a proof of functional U12.
-- **`NOT_DETECTED`** — the strong calls are consistent with this genome's U2 background. **This is the only category that suppresses calls** (`type_id → u2`, `u12_count → 0`). It is *not* itself a loss call; motif-silent divergent bearers can land here and are deferred to the snRNA/database layer.
+- **`DETECTED`** — a U12-type motif population is present, by motif. *Corroborate downstream* — not a proof of functional U12-type introns.
+- **`NOT_DETECTED`** — the strong calls are consistent with this genome's U2-type background. **This is the only category that suppresses calls** (`type_id → u2`, `u12_count → 0`). It is *not* itself a loss call; motif-silent divergent bearers can land here and are deferred to the snRNA/database layer.
 - **`INCONCLUSIVE`** — in the gap [2.60, 5.50) and not strength-rescued: abstain within support, corroborate.
-- **`UNASSESSABLE`** — cannot reference a per-genome U2 null (see low-N below).
+- **`UNASSESSABLE`** — cannot reference a per-genome U2-type null (see low-N below).
 
 `INCONCLUSIVE` and `UNASSESSABLE` do **not** suppress calls — their strong-motif introns still get `type_id = u12`; the category is a species-level confidence qualifier, not a per-intron veto.
 
 ### `-q` / low-N fallback
 
-The per-genome test presumes the genome has a U2 background to reference:
+The per-genome test presumes the genome has a U2-type background to reference:
 
-- **Full-complement genome / `-q`** (≥ `min_u2 = 200` U2 introns) → the EVT tail fits → normal adjudication.
-- **Curated / tiny `-q`** (< 200 U2) → `LOW_N` → `motif_category = UNASSESSABLE`, no bearer/loss call: per-intron `P_motif` is reported as-is (an absolute strength threshold on a hand-picked set is meaningless). Opt in to self-adjudication against a small genome's own noisier U2 tail with `--adjudicator-min-u2 <N>`.
+- **Full-complement genome / `-q`** (≥ `min_u2 = 200` U2-type introns) → the EVT tail fits → normal adjudication.
+- **Curated / tiny `-q`** (< 200 U2-type introns) → `LOW_N` → `motif_category = UNASSESSABLE`, no bearer/loss call: per-intron `P_motif` is reported as-is (an absolute strength threshold on a hand-picked set is meaningless). Opt in to self-adjudication against a small genome's own noisier U2-type tail with `--adjudicator-min-u2 <N>`.
 - A well-powered genome with **zero** strong calls short-circuits to `NOT_DETECTED`.
 
 ### Runtime scope + diagnostics
 
 The adjudicator's runtime scope is **motif-only** — no phylogeny, no snRNA. Taxonomy and snRNA evidence are used only at *calibration time* (to source the `loss_ceiling`/`bearer_floor` anchors from snRNA-confirmed losses and freshly-run divergent bearers), never by the runtime classifier. Conservatism comes from **abstention within support** (the gap and the `UNASSESSABLE` band): a future bearer more extreme than anything sampled lands in the gap and abstains rather than being mislabeled.
 
-Every `pmotif_adjudicated` run emits a per-species **tail-model diagnostic** — a sidecar `.tail_model.iic.json` and a figure `.plot.tail_model.iic.png` — that makes the decision visible: the genome's U2 background margins (gray bars), the fitted U2 tail extrapolated into the call region (gray line), and the U12 calls that escape it (green; a loss genome's calls sit *inside* the tail's reach). See [Output files](Output-files#tail_modeliicjson).
+Every `pmotif_adjudicated` run emits a per-species **tail-model diagnostic** — a sidecar `.tail_model.iic.json` and a figure `.plot.tail_model.iic.png` — that makes the decision visible: the genome's U2-type background margins (gray bars), the fitted U2-type tail extrapolated into the call region (gray line), and the U12-type calls that escape it (green; a loss genome's calls sit *inside* the tail's reach). See [Output files](Output-files#tail_modeliicjson).
 
-The contrast is clear when a bearer and a loss genome are placed side by side. In _D. melanogaster_ (`DETECTED`) the green calls stand well **above** the extrapolated U2 tail (`z_excess ≈ 9`); in _C. elegans_ (`NOT_DETECTED`) the handful of green calls fall **on** the fitted tail (`z_excess ≈ 0.6`) — i.e. they are no more numerous than the genome's own U2 background predicts at that motif strength, so no U12-type population is called.
+The contrast is clear when a bearer and a loss genome are placed side by side. In _D. melanogaster_ (`DETECTED`) the green calls stand well **above** the extrapolated U2-type tail (`z_excess ≈ 9`); in _C. elegans_ (`NOT_DETECTED`) the handful of green calls fall **on** the fitted tail (`z_excess ≈ 0.6`) — i.e. they are no more numerous than the genome's own U2-type background predicts at that motif strength, so no U12-type population is called.
 
 | _D. melanogaster_ — `DETECTED` | _C. elegans_ — `NOT_DETECTED` |
 |:---:|:---:|
@@ -318,9 +320,9 @@ The per-intron **call** combines the two adjudicator outputs:
 
 - **`type_id = u12`** iff **`P_motif ≥ 0.5` (equivalently `adjusted_score ≥ 50`) AND `motif_category ≠ NOT_DETECTED`**; otherwise `u2`.
 - **`adjusted_score = 100·P_adj`**, where `P_adj = q·P_motif` and `q ∈ {0,1}` is a binary effective gate that is 0 **only** when `motif_category == NOT_DETECTED` (else 1). So in a non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; a `NOT_DETECTED` genome has all calls zeroed. **`adjusted_score` is the adjudicated 0–100 calling scale — it is *not* a discount penalty** (the v2.7 continuous discount was removed).
-- **`rel_score = adjusted_score − 90`** (range ≈ [−90, +10]): signed and centered on the 90% high-confidence threshold. `rel_score > 0` ⇔ `adjusted_score > 90` ⇔ `P_motif > 0.9` = **high-confidence U12**. `rel_score < 0` means "below the 90% threshold", **not** "anti-U12".
+- **`rel_score = adjusted_score − 90`** (range ≈ [−90, +10]): signed and centered on the 90% high-confidence threshold. `rel_score > 0` ⇔ `adjusted_score > 90` ⇔ `P_motif > 0.9` = **high-confidence U12-type**. `rel_score < 0` means "below the 90% threshold", **not** "anti-U12-type".
 
-The `q`, `P_adj`, `P_adj_lo`, `P_adj_hi` columns in `score_info.iic` are **legacy** remnants of the superseded `q·P_motif` posterior chain, retained so existing consumers don't break (`q` is now degenerate 0/1 and `P_adj_lo == P_adj_hi == P_adj`). New consumers should read **`P_motif` + `motif_category`**. See [Output files](Output-files#score_infoiic).
+The `q`, `P_adj`, `P_adj_lo`, `P_adj_hi` columns in `score_info.iic` are **legacy** remnants of the superseded `q·P_motif` posterior chain, retained only for backward compatibility; new consumers should read **`P_motif` + `motif_category`**. See [Output files](Output-files#score_infoiic) for the full column semantics.
 
 ---
 
@@ -328,22 +330,19 @@ The `q`, `P_adj`, `P_adj_lo`, `P_adj_hi` columns in `score_info.iic` are **legac
 
 ### GC Content Effects
 
-Species with different GC content than human may show shifted raw-score distributions. Two layers handle this:
-
-1. **Background correction** (on by default) reanchors the U2-type PWMs against the genome's own composition, keeping the raw motif log-odds comparable.
-2. **Prior adjustment** (`--species-prior`) can additionally adjust the base-rate expectation via Bayes' rule (optional).
+Species with GC content far from human can show shifted raw-score distributions. [Species-specific background correction](#species-specific-background-correction) (on by default) reanchors the U2-type PWMs against the genome's own composition and keeps the raw motif log-odds comparable; `--species-prior` optionally adjusts the base-rate expectation via Bayes' rule as well.
 
 ### U12-Absent Lineages
 
-Species lacking U12-type introns are handled at the **species-adjudicator** level, not by scoring. A genome whose strong `P_motif` calls are consistent with its own U2 background gets `motif_category = NOT_DETECTED` (`z_excess ≤ 2.60`, and no strength-gate rescue), which is the only category that **suppresses calls** (`type_id → u2`). Across 19 snRNA-confirmed U12-absent genomes (green algae, ciliates, Apicomplexa, Dikarya fungi, nematodes, kinetoplastids, microsporidians, diplomonads), `P_motif ≥ 0.9` leaves only the irreducible motif floor (median 3, max 15 calls) — no false-positive inflation. No special configuration is needed.
+Species lacking U12-type introns are handled at the **species-adjudicator** level, not by scoring. A genome whose strong `P_motif` calls are consistent with its own U2-type background gets `motif_category = NOT_DETECTED` (`z_excess ≤ 2.60`, and no strength-gate rescue), which is the only category that **suppresses calls** (`type_id → u2`). Across 19 snRNA-confirmed U12-absent genomes (green algae, ciliates, Apicomplexa, Dikarya fungi, nematodes, kinetoplastids, microsporidians, diplomonads), `P_motif ≥ 0.9` leaves only the irreducible motif floor (median 3, max 15 calls) — no false-positive inflation. No special configuration is needed.
 
 ### Cross-Species Performance
 
 The raw-feature `pmotif_adjudicated` model generalizes broadly across eukaryotes: `P_motif` is species-agnostic, so lineages with weaker normalized motif separation (which the old z-normalized model missed, e.g. *Amborella*, *Oryza*) are no longer under-called. Where genome-level evidence is genuinely thin, the adjudicator **abstains within support** (the `INCONCLUSIVE` gap or `UNASSESSABLE`) rather than mislabeling. Performance may still be uncertain for:
 
 - Lineages with unusual U12-type motifs far outside the training distribution
-- Divergent low-count U12 bearers whose `z_excess` sits in the `[2.60, 5.50)` gap and are not strength-rescued (→ `INCONCLUSIVE`; corroborate with snRNA/phylogeny)
-- Curated / very small `-q` inputs with too few U2 introns to reference a per-genome tail (→ `UNASSESSABLE`)
+- Divergent low-count U12-type bearers whose `z_excess` sits in the `[2.60, 5.50)` gap and are not strength-rescued (→ `INCONCLUSIVE`; corroborate with snRNA/phylogeny)
+- Curated / very small `-q` inputs with too few U2-type introns to reference a per-genome tail (→ `UNASSESSABLE`)
 
 For species suspected to fall outside the training distribution, inspect the per-species `motif_category` / `z_excess` and the `.tail_model.iic.png` diagnostic, and consider providing custom reference sequences via `intronIC train` if necessary.
 
@@ -373,7 +372,7 @@ Approximate timing on commodity hardware (single workstation, NVMe SSD), `-p 5 -
 | *Drosophila melanogaster* | Release 6 + ISO1_MT (~140 Mb) | 47,000 | ≲8 min | ~0.8 GB |
 | *Homo sapiens* | GRCh38.p13 + NCBI RefSeq GFF (~3.2 Gb) | 257,123 | ≲40 min | ~5.3 GB |
 
-On multi-contig genomes `--in-memory` finishes at essentially the same wall time with roughly 2× the peak memory; streaming and in-memory remain bit-identical.
+On multi-contig genomes `--in-memory` finishes at essentially the same wall time with roughly 2× the peak memory.
 
 ### Parallelization
 
@@ -395,14 +394,14 @@ The `-p N` flag parallelizes PWM scoring and per-contig extraction:
 
 > Moyer DC, Larue GE, Hershberger CE, Roy SW, Padgett RA. (2020) Comprehensive database and evolutionary dynamics of U12-type introns. *Nucleic Acids Research* 48(13):7066-7078. [doi:10.1093/nar/gkaa464](https://doi.org/10.1093/nar/gkaa464)
 
-> Alioto TS. (2007) U12DB: a database of orthologous U12-type spliceosomal introns. *Nucleic Acids Research* 35:D110-D115. [doi:10.1093/nar/gkl842](https://doi.org/10.1093/nar/gkl842)
+> Alioto TS. (2007) U12DB: a database of orthologous U12-type spliceosomal introns. *Nucleic Acids Research* 35:D110-D115. [doi:10.1093/nar/gkl796](https://doi.org/10.1093/nar/gkl796)
 
 **Branch point mapping and spliceosome profiling:**
 > Burke JE, Longhurst AD, Merkurjev D, Sales-Lee J, Rao B, Moresco JJ, Yates JR III, Li JJ, Madhani HD. (2018) Spliceosome profiling visualizes operations of a dynamic RNP at nucleotide resolution. *Cell* 173(4):1014-1030.e17. [doi:10.1016/j.cell.2018.03.020](https://doi.org/10.1016/j.cell.2018.03.020)
 
 > Zeng Y, Fair BJ, Zeng H, Krishnamohan A, Hou Y, Hall JM, Ruthenburg AJ, Li YI, Staley JP. (2022) Profiling lariat intermediates reveals genetic determinants of early and late co-transcriptional splicing. *Molecular Cell* 82(24):4681-4699. [doi:10.1016/j.molcel.2022.11.004](https://doi.org/10.1016/j.molcel.2022.11.004)
 
-> Mercer TR, et al. (2015) Genome-wide discovery of human splicing branchpoints. *Genome Research* 25:290-303. [doi:10.1101/gr.182477.114](https://doi.org/10.1101/gr.182477.114)
+> Mercer TR, et al. (2015) Genome-wide discovery of human splicing branchpoints. *Genome Research* 25:290-303. [doi:10.1101/gr.182899.114](https://doi.org/10.1101/gr.182899.114)
 
 > Pineda JMB, Bradley RK. (2018) Most human introns are recognized via multiple and tissue-specific branchpoints. *Genes & Development* 32(7-8):577-591. [doi:10.1101/gad.312058.118](https://doi.org/10.1101/gad.312058.118)
 
@@ -415,3 +414,6 @@ The `-p N` flag parallelizes PWM scoring and per-contig extraction:
 
 **SVM probability calibration:**
 > Platt JC. (1999) Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. *Advances in Large Margin Classifiers* pp. 61-74.
+
+**Extreme-value statistics (the Gumbel null behind `z_excess` / `p_gumbel`):**
+> Coles S. (2001) *An Introduction to Statistical Modeling of Extreme Values*. Springer Series in Statistics, Springer. [doi:10.1007/978-1-4471-3675-0](https://doi.org/10.1007/978-1-4471-3675-0)
