@@ -1,6 +1,6 @@
 # Technical Details
 
-This page provides a detailed technical description of intronIC's algorithm, data flow, and machine learning architecture (current as of v3.0.0).
+This page provides a detailed technical description of `intronIC`'s algorithm, data flow, and machine learning architecture (current as of v3.0.0).
 
 > **Quick reference**: an end-to-end description of the scoring stages, the species-adjudicator gate logic, and parameter defaults lives in the repo at [`docs/scoring_pipeline.md`](https://github.com/glarue/intronIC/blob/main/docs/scoring_pipeline.md), with [`docs/raw_gated_scoring.md`](https://github.com/glarue/intronIC/blob/main/docs/raw_gated_scoring.md) (the raw-feature architecture) and [`docs/adjudicator_design.md`](https://github.com/glarue/intronIC/blob/main/docs/adjudicator_design.md) (the species adjudicator) as the authoritative references. Use them as a complement to the prose below.
 
@@ -8,7 +8,7 @@ This page provides a detailed technical description of intronIC's algorithm, dat
 
 **Input:** Genome (FASTA) + Annotation (GFF3/GTF) + Species Name
 
-**Note:** By default, intronIC uses **streaming mode**, which processes one chromosome at a time. Streaming and in-memory modes produce **bit-identical** classifications since v2.4 — the choice is purely a memory tradeoff (roughly 50% less RSS on full human at `-p 5` for streaming).
+**Note:** By default, `intronIC` uses **streaming mode**, which processes one chromosome at a time. Streaming and in-memory modes produce **bit-identical** classifications since v2.4 — the choice is purely a memory tradeoff (roughly 50% less RSS on full human at `-p 5` for streaming).
 
 1. **Stage 1: Intron Extraction**
    - Parse annotation hierarchy (gene → transcript → CDS/exon)
@@ -74,7 +74,7 @@ Exon 1        Intron 1          Exon 2          Intron 2          Exon 3
 
 ### Position Weight Matrices
 
-Position weight matrices (PWMs) capture the probability of observing each nucleotide at each position in a motif. intronIC includes PWMs for:
+Position weight matrices (PWMs) capture the probability of observing each nucleotide at each position in a motif. `intronIC` includes PWMs for:
 
 - **U12-type**: AT-AC and GT-AG subtypes
 - **U2-type**: GT-AG, GC-AG, and AT-AC subtypes
@@ -133,9 +133,9 @@ The scan also computes a **BPS confidence score** (`bp_scan_confidence`): log2(b
 
 ## Species-Specific Background Correction
 
-Before classification, intronIC optionally corrects the U2-type denominator PWMs using the species' own nucleotide composition, so the raw motif log-odds are anchored against the target genome's background.
+Before classification, `intronIC` optionally corrects the U2-type denominator PWMs using the species' own nucleotide composition, so the raw motif log-odds are anchored against the target genome's background.
 
-In intronIC ≤ v2.3 this step was load-bearing: the default model was trained on human reference data, so non-human species with different composition produced systematically shifted score distributions. Background correction reanchored the U2-type log-odds against the target species' own distribution, recovering calibration.
+In `intronIC` ≤ v2.3 this step was load-bearing: the default model was trained on human reference data, so non-human species with different composition produced systematically shifted score distributions. Background correction reanchored the U2-type log-odds against the target species' own distribution, recovering calibration.
 
 The v3 default is the multispecies `pmotif_adjudicated` ensemble, trained on 41,333 introns drawn from 97 species across 14 broad clades and scoring the **raw** motif log-odds directly (no per-species z-normalization). Background correction now plays the role of an **inference-time robustness layer for out-of-distribution species**: for genomes deep inside the training distribution it is largely redundant with what the multispecies model already handles, but for extreme-composition genomes (e.g., very AT-rich or GC-rich) or clades not represented in training, it remains the cheapest way to keep the U2-type log-odds well-anchored. Because the training corpus was itself scored with background correction on, disabling it at inference would create a train/inference distribution mismatch and is not recommended for the bundled model.
 
@@ -189,7 +189,7 @@ The model scores **6 declared raw features** per intron:
 - `bp_scan_confidence` — log₂(best/mean) of U12-type BPS PWM scores across the scan window (motif sharpness; U12-type introns peak more sharply)
 - `support2_raw` — the second-largest of `max(0, 5'_raw)`, `max(0, bp_raw)`, `max(0, 3'_raw)`; encodes "at least two regions positively support a U12-type call". Zero when only one site is positive.
 
-**6 declared vs 9 fitted (caveat).** Those are the 6 inputs the predictor feeds and what `score_info.iic` stores. Inside each sub-model's sklearn pipeline (`BothEndsStrongTransformer → StandardScaler → SVC`) the transformer deterministically appends **3 engineered interaction terms**, so the fitted `SVC` operates on **9** features (`n_features_in_ = 9`):
+**6 declared vs 9 fitted (caveat).** Those are the 6 inputs the predictor feeds and what `score_info.iic` stores. Inside each sub-model's `sklearn` pipeline (`BothEndsStrongTransformer → StandardScaler → SVC`) the transformer deterministically appends **3 engineered interaction terms**, so the fitted `SVC` operates on **9** features (`n_features_in_ = 9`):
 - `corr_5_bp = min(⌊5'⌋₊, ⌊BP⌋₊)`
 - `corr_bp_3 = min(⌊BP⌋₊, ⌊3'⌋₊)`
 - `gap_5_bp = max(5' − BP, 0)`
@@ -286,7 +286,7 @@ The two anchors are empirical, not tuned knobs. `loss_ceiling_z = 2.60` is the h
 `motif_category` names the **motif evidence for a U12-type population**, not biological bearer/loss truth:
 
 - **`DETECTED`** — a U12-type motif population is present, by motif. *Corroborate downstream* — not a proof of functional U12-type introns.
-- **`NOT_DETECTED`** — the strong calls are consistent with this genome's U2-type background. **This is the only category that suppresses calls** (`type_id → u2`, `u12_count → 0`). It is *not* itself a loss call; motif-silent divergent bearers can land here and are deferred to the snRNA/database layer.
+- **`NOT_DETECTED`** — the strong calls are consistent with this genome's U2-type background. **This is the only category that suppresses calls** (`type_id → u2`, `u12_count → 0`). It is *not* itself a loss call; motif-silent divergent bearers can land here, where motif evidence alone is insufficient to resolve them (minor-snRNA presence or phylogenetic context can).
 - **`INCONCLUSIVE`** — in the gap [2.60, 5.50) and not strength-rescued: abstain within support, corroborate.
 - **`UNASSESSABLE`** — cannot reference a per-genome U2-type null (see low-N below).
 
@@ -386,7 +386,7 @@ The `-p N` flag parallelizes PWM scoring and per-contig extraction:
 
 ## References
 
-**Original intronIC paper:**
+**Original `intronIC` paper:**
 > Moyer DC, Larue GE, Hershberger CE, Roy SW, Padgett RA. (2020) Comprehensive database and evolutionary dynamics of U12-type introns. *Nucleic Acids Research* 48(13):7066–7078. [doi:10.1093/nar/gkaa464](https://doi.org/10.1093/nar/gkaa464)
 
 **U12-type intron databases:**

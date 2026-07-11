@@ -186,7 +186,7 @@ Examples:
 
 ## v3 note: removed-architecture flags are no-ops
 
-intronIC v3 scores the background-corrected **raw motif log-odds** directly and moves all per-species adaptation into the output-level [species adjudicator](Technical-algorithm#species-adjudicator). Several flags from the v2.5–v2.7 z-normalization / mode-separation / continuous-discount stack are therefore **accepted but ignored** (no-ops); they are retained only so existing command lines keep running:
+`intronIC` v3 scores the background-corrected **raw motif log-odds** directly and moves all per-species adaptation into the output-level [species adjudicator](Technical-algorithm#species-adjudicator). Several flags from the v2.5–v2.7 z-normalization / mode-separation / continuous-discount stack are therefore **accepted but ignored** (no-ops); they are retained only so existing command lines keep running:
 
 - `--normalizer-mode`, `--load-normalizer`, `--save-normalizer` — there is no per-species normalizer to fit, load, or save (the help text above still describes the old behavior, but these have no effect in v3).
 - `--no-continuous-discount` and the `--discount-*` family (`--discount-k-overcall`, `--discount-tau-overcall`, `--discount-k-weakmot`, `--discount-tau-motif`) — the continuous per-intron discount was removed.

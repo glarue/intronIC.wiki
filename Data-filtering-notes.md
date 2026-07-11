@@ -22,7 +22,7 @@ There are a number of criteria by which introns may be omitted from the processe
 
 Non-canonical introns with very strong U12-like 5′ motifs near their annotated start will have their start and stop coordinates corrected (by equal amounts) to reflect the more U12-like splicing boundaries. These introns are tagged with `[c:x]`, where `x` is the relative coordinate shift applied (e.g., `[c:3]` means shifted 3 bp downstream).
 
-**Why this matters:** Some genome annotations have imprecise splice site coordinates, particularly for U12-type introns which are rarer and may have been annotated based on U2-type expectations. By searching a small window around the annotated boundary for strong U12-type motifs, intronIC can recover the likely true splice site.
+**Why this matters:** Some genome annotations have imprecise splice site coordinates, particularly for U12-type introns which are rarer and may have been annotated based on U2-type expectations. By searching a small window around the annotated boundary for strong U12-type motifs, `intronIC` can recover the likely true splice site.
 
 The total number of corrected introns is summarized in the run log (`.iic.log`). The corrected boundaries are reflected in the intron's genomic coordinates and its `[c:x]` tag. This correction can be disabled with `--no-nc-ss-adjustment`.
 

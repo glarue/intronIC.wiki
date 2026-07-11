@@ -1,26 +1,26 @@
 # Glossary
 
-Definitions of the biological, statistical, and software terms used across the intronIC v3.0.0 documentation. Terms are grouped by topic and ordered alphabetically within each group. Each entry is a single concept; where a term has a canonical home elsewhere in the wiki, that page is linked. Works cited by short form (e.g. [Moyer et al. 2020](#references)) are listed in full under [References](#references).
+Definitions of the biological, statistical, and software terms used across the `intronIC` v3.0.0 documentation. Terms are grouped by topic and ordered alphabetically within each group. Each entry is a single concept; where a term has a canonical home elsewhere in the wiki, that page is linked. Works cited by short form (e.g. [Moyer et al. 2020](#references)) are listed in full under [References](#references).
 
 ## Biology
 
 ### 3′ splice site (acceptor)
-The downstream boundary of an intron, where the spliceosome cleaves and joins the intron to the next exon. It ends in a terminal dinucleotide (AG for the canonical major-spliceosome case, AC for the AT-AC minor subtype) and, in U2-type introns, is preceded by a polypyrimidine tract. intronIC scores a window from −6 to +4 relative to the intron end.
+The downstream boundary of an intron, where the spliceosome cleaves and joins the intron to the next exon. It ends in a terminal dinucleotide (AG for the canonical major-spliceosome case, AC for the AT-AC minor subtype) and, in U2-type introns, is preceded by a polypyrimidine tract. `intronIC` scores a window from −6 to +4 relative to the intron end.
 
 ### 5′ splice site (donor)
-The upstream boundary of an intron, recognized first during spliceosome assembly. Its terminal dinucleotide is GT (or GC) in most introns and AT in the AT-AC minor subtype. The 5′ splice site carries the strongest type-discriminating signal; intronIC scores a window from −3 to +9 relative to the intron start.
+The upstream boundary of an intron, recognized first during spliceosome assembly. Its terminal dinucleotide is GT (or GC) in most introns and AT in the AT-AC minor subtype. The 5′ splice site carries the strongest type-discriminating signal; `intronIC` scores a window from −3 to +9 relative to the intron start.
 
 ### AT-AC / GC-AG / GT-AG (terminal dinucleotide)
 The first two and last two intron bases, named 5′-3′ (e.g. `GT-AG`). GT-AG is by far the most common; GC-AG is a minor major-spliceosome variant; AT-AC is the diagnostic — though not exclusive — terminal dinucleotide of the minor spliceosome. Roughly 25% of U12-type introns are AT-AC and ~75% are GT-AG, so terminal dinucleotide alone does not classify an intron.
 
 ### branch point (BP / BPS)
-The intronic adenosine whose 2′-OH attacks the 5′ splice site to form the lariat intermediate, embedded in a branch point sequence (BPS). The major spliceosome uses a loose consensus 18–40 nt upstream of the 3′ splice site; the minor spliceosome uses a highly conserved motif (consensus TCCTTAAC) typically 10–15 nt from the 3′ splice site. intronIC scans a −55 to −5 window and scores the branch point against 12 bp PWMs derived from CoLa-seq data ([Zeng et al. 2022](#references)).
+The intronic adenosine whose 2′-OH attacks the 5′ splice site to form the lariat intermediate, embedded in a branch point sequence (BPS). The major spliceosome uses a loose consensus 18–40 nt upstream of the 3′ splice site; the minor spliceosome uses a highly conserved motif (consensus TCCTTAAC) typically 10–15 nt from the 3′ splice site. `intronIC` scans a −55 to −5 window and scores the branch point against 12 bp PWMs derived from CoLa-seq data ([Zeng et al. 2022](#references)).
 
 ### intron phase
 Where an intron falls relative to the reading frame: phase 0 lies between two codons, phase 1 after the first base of a codon, phase 2 after the second. U12-type introns are depleted in phase 0 (~30%) relative to the all-intron background (~50%); the phase 1 versus phase 2 split varies by lineage.
 
 ### isoform / longest isoform
-Alternative transcript variants of a gene. By default intronIC scores only introns with unique coordinates from the **longest annotated isoform** of each gene, so an intron shared by several isoforms is counted once and named from the longest isoform (adjustable via `-i`/`-d`).
+Alternative transcript variants of a gene. By default `intronIC` scores only introns with unique coordinates from the **longest annotated isoform** of each gene, so an intron shared by several isoforms is counted once and named from the longest isoform (adjustable via `-i`/`-d`).
 
 ### major spliceosome (U2-dependent)
 The ribonucleoprotein machine that removes ~99.5% of introns, built from the U1, U2, U4, U5, and U6 snRNPs. It recognizes GT-AG and GC-AG introns with a loose branch point consensus. Introns spliced by it are U2-type.
@@ -29,24 +29,24 @@ The ribonucleoprotein machine that removes ~99.5% of introns, built from the U1,
 The machine that removes the ~0.5% of introns that are U12-type, built from the U11, U12, U4atac, U6atac, and (shared) U5 snRNPs. It recognizes both AT-AC and GT-AG introns via a highly conserved 5′ splice site and branch point. Though rare, U12-type introns are ancient, conserved across most eukaryotes, and effectively never gained de novo, so their absence in a lineage reflects loss.
 
 ### polypyrimidine tract (PPT)
-A pyrimidine-rich (C/T) stretch between the branch point and the 3′ splice site, a recognition element for the major spliceosome. It is generally weak or absent in U12-type introns; intronIC records several PPT descriptors (fraction pyrimidine, longest run, T-weighted score) but they are diagnostic, not primary classification features.
+A pyrimidine-rich (C/T) stretch between the branch point and the 3′ splice site, a recognition element for the major spliceosome. It is generally weak or absent in U12-type introns; `intronIC` records several PPT descriptors (fraction pyrimidine, longest run, T-weighted score) but they are diagnostic, not primary classification features.
 
 ### snRNA / snRNP
-Small nuclear RNAs (snRNAs) and the small nuclear ribonucleoproteins (snRNPs) they form are the catalytic and recognition components of the spliceosome. The major spliceosome uses U1/U2/U4/U5/U6; the minor spliceosome substitutes U11 for U1, U12 for U2, and U4atac/U6atac for U4/U6, sharing U5. snRNA gene detection is used only at intronIC calibration time (to corroborate bearer/loss anchors), never by the runtime classifier.
+Small nuclear RNAs (snRNAs) and the small nuclear ribonucleoproteins (snRNPs) they form are the catalytic and recognition components of the spliceosome. The major spliceosome uses U1/U2/U4/U5/U6; the minor spliceosome substitutes U11 for U1, U12 for U2, and U4atac/U6atac for U4/U6, sharing U5. snRNA gene detection is used only at `intronIC` calibration time (to corroborate bearer/loss anchors), never by the runtime classifier.
 
 ### U12-type intron
-An intron excised by the minor (U12-dependent) spliceosome, distinguished by a strong, conserved 5′ splice site and branch point motif rather than by its terminal dinucleotide. Classifying an intron as U12-type versus U2-type is intronIC's central task.
+An intron excised by the minor (U12-dependent) spliceosome, distinguished by a strong, conserved 5′ splice site and branch point motif rather than by its terminal dinucleotide. Classifying an intron as U12-type versus U2-type is `intronIC`'s central task.
 
 ### U2-type intron
-An intron excised by the major (U2-dependent) spliceosome — the ordinary case for the vast majority of eukaryotic introns. In intronIC output, U2-type is the default (`type_id = u2`) call for any intron not classified as U12-type.
+An intron excised by the major (U2-dependent) spliceosome — the ordinary case for the vast majority of eukaryotic introns. In `intronIC` output, U2-type is the default (`type_id = u2`) call for any intron not classified as U12-type.
 
 ## Scoring and model
 
 ### 6-vs-9 features
-intronIC declares **6** input motif features (`5'_raw`, `bp_raw`, `3'_raw`, `bp_offset`, `bp_scan_confidence`, `support2_raw`). Inside each sub-model's sklearn pipeline a transformer deterministically appends **3** engineered interaction terms (`corr_5_bp`, `corr_bp_3`, `gap_5_bp`), so the fitted SVC operates on 9 features (`n_features_in_ = 9`). The extra three re-express 5′/BP/3′ interactions to shape the RBF kernel; they carry no new measurement.
+`intronIC` declares **6** input motif features (`5'_raw`, `bp_raw`, `3'_raw`, `bp_offset`, `bp_scan_confidence`, `support2_raw`). Inside each sub-model's `sklearn` pipeline a transformer deterministically appends **3** engineered interaction terms (`corr_5_bp`, `corr_bp_3`, `gap_5_bp`), so the fitted SVC operates on 9 features (`n_features_in_ = 9`). The extra three re-express 5′/BP/3′ interactions to shape the RBF kernel; they carry no new measurement.
 
 ### background correction
-Blending each species' own nucleotide composition into the U2-type denominator PWMs before scoring, so that raw motif log-odds reflect true splice signal rather than genome-wide base bias. The blend is a Bayesian shrinkage `w = n/(n + n0)` (default `n0 = 1000`; see [Bayesian shrinkage (n0)](#bayesian-shrinkage-n0)). This is intronIC's only per-species feature adaptation; it deflates, rather than inflates, composition-driven false signal.
+Blending each species' own nucleotide composition into the U2-type denominator PWMs before scoring, so that raw motif log-odds reflect true splice signal rather than genome-wide base bias. The blend is a Bayesian shrinkage `w = n/(n + n0)` (default `n0 = 1000`; see [Bayesian shrinkage (n0)](#bayesian-shrinkage-n0)). This is `intronIC`'s only per-species feature adaptation; it deflates, rather than inflates, composition-driven false signal.
 
 ### bp_offset
 The distance of the selected branch point adenosine from the 3′ splice site (a negative integer, e.g. −13). It is one of the six declared model features; U12-type introns place the branch point in a tight, characteristic range.
@@ -55,7 +55,7 @@ The distance of the selected branch point adenosine from the 3′ splice site (a
 A model feature quantifying how confidently the branch point scan selected its adenosine over competing positions in the search window. Low confidence flags ambiguous branch point placement.
 
 ### ensemble margin
-The raw-feature SVM ensemble's signed `decision_function` output for an intron — its distance from the decision boundary. This single quantity feeds [Platt calibration](#platt-calibration) to produce `P_motif` and (at the genome's upper tail) drives the strength gate. The terms **decision_function**, **decision distance**, and **margin** all refer to this same ensemble margin; intronIC uses the un-clipped margin (not the isotonic probability, which saturates at 0/1).
+The raw-feature SVM ensemble's signed `decision_function` output for an intron — its distance from the decision boundary. This single quantity feeds [Platt calibration](#platt-calibration) to produce `P_motif` and (at the genome's upper tail) drives the strength gate. The terms **decision_function**, **decision distance**, and **margin** all refer to this same ensemble margin; `intronIC` uses the un-clipped margin (not the isotonic probability, which saturates at 0/1).
 
 ### ensemble_sigma
 The standard deviation of an intron's per-model probability across the 42 ensemble sub-models — a per-intron uncertainty descriptor. It is reported for auditability and is not part of the call.
@@ -70,10 +70,10 @@ A motif score of the form `log₂( P(seq | U12) / P(seq | U2) )`, computed per r
 The species-agnostic, Platt-calibrated probability that an intron's **motif** is U12-type: `P_motif = σ(2.796·margin − 1.178)` on the ensemble margin. It does not depend on how many U12-type introns a genome contains, so it is comparable across species and can be thresholded post-hoc at any confidence level (0.5 for a call, 0.9 for high confidence). `P_motif` is the authoritative motif probability; see [Output-files](Output-files#understanding-the-scores).
 
 ### Platt calibration
-Fitting a logistic (sigmoid) function to map an SVM margin onto a calibrated probability ([Platt 1999](#references)). intronIC's frozen fit is `σ(2.796·margin − 1.178)` — the sigmoid fit of the ensemble margin against binary U12-type/U2-type labels (leave-clade-out ECE ≈ 7×10⁻⁴). The two constants are preserved across adjudicator gate re-stamps and are not retrained.
+Fitting a logistic (sigmoid) function to map an SVM margin onto a calibrated probability ([Platt 1999](#references)). `intronIC`'s frozen fit is `σ(2.796·margin − 1.178)` — the sigmoid fit of the ensemble margin against binary U12-type/U2-type labels (leave-clade-out ECE ≈ 7×10⁻⁴). The two constants are preserved across adjudicator gate re-stamps and are not retrained.
 
 ### PWM (position-weight matrix)
-A per-position table of the four nucleotide frequencies observed at a motif, used to score how well a candidate sequence matches that motif. intronIC ships separate U12-type and U2-type PWMs for each region and terminal-dinucleotide subtype; scoring an intron produces the raw motif log-odds. See [Training-data-and-PWMs](Training-data-and-PWMs#position-weight-matrices).
+A per-position table of the four nucleotide frequencies observed at a motif, used to score how well a candidate sequence matches that motif. `intronIC` ships separate U12-type and U2-type PWMs for each region and terminal-dinucleotide subtype; scoring an intron produces the raw motif log-odds. See [Training-data-and-PWMs](Training-data-and-PWMs#position-weight-matrices).
 
 ### raw motif features
 The background-corrected raw motif log-odds (`5'_raw`, `bp_raw`, `3'_raw`) plus `bp_offset`, `bp_scan_confidence`, and `support2_raw` — the six features the v3 ensemble consumes **directly**, without per-species z-normalization. Scoring the absolute (raw) log-odds, rather than z-scored features, is the core v3 architectural change (see [z-normalization (removed in v3)](#z-normalization-removed-in-v3)).
@@ -105,7 +105,7 @@ The minimum number of calls (`= 3`) a genome must have before its upper-tail cal
 The 95th percentile of the un-clipped ensemble margins over a genome's calls — a measure of how strong its strongest calls are. `cs_p95 ≥ 5.0` is a **null-free co-fallback** in the strength gate; 5.0 corresponds to a per-genome ~0.5% outlier test (`cs_p95 = 5.0 ↔ p_gumbel_p95 ≈ 0.005`), retained because it stays stable where a genome's EVT fit is noisy.
 
 ### extreme-value theory (EVT) / Gumbel null
-The statistical framework for the distribution of maxima of many draws ([Coles 2001](#references)). intronIC fits, per genome, a Gumbel extreme-value null to its U2-type margin tail — a model of how large a margin the genome's own background noise can produce by chance. Both `z_excess` and `p_gumbel_p95` are computed against this per-genome null, so every species is judged against its own composition.
+The statistical framework for the distribution of maxima of many draws ([Coles 2001](#references)). `intronIC` fits, per genome, a Gumbel extreme-value null to its U2-type margin tail — a model of how large a margin the genome's own background noise can produce by chance. Both `z_excess` and `p_gumbel_p95` are computed against this per-genome null, so every species is judged against its own composition.
 
 ### false positive (loss-FP)
 A motif-strong call in a genome that is a true U12-loss (or U12-absent) lineage — i.e. a U2-type intron whose motif happens to resemble U12-type. Every genome has an irreducible motif-strong floor of these; the adjudicator's anchors are calibrated so that loss-FPs do not trigger a `DETECTED` species call.
@@ -114,7 +114,7 @@ A motif-strong call in a genome that is a true U12-loss (or U12-absent) lineage 
 A U2-type training or evaluation intron whose motif closely mimics U12-type — the U2-type introns nearest the decision boundary. Their density at the boundary is what teaches the ensemble a tight U12-type region; the deployed model trains on all positives plus an imbalanced (class-weighted) hard-negative set.
 
 ### loss
-A **U12-loss** (or **U12-absent**) lineage — one that has lost the minor spliceosome (and hence its U12-type introns), documented in *C. elegans*, various fungi (e.g. Dikarya), kinetoplastids, microsporidians, and some other protists. In such genomes intronIC should treat weak motif or snRNA hits as false positives; the adjudicator suppresses their calls only when the species-level evidence reaches `NOT_DETECTED`.
+A **U12-loss** (or **U12-absent**) lineage — one that has lost the minor spliceosome (and hence its U12-type introns), documented in *C. elegans*, various fungi (e.g. Dikarya), kinetoplastids, microsporidians, and some other protists. In such genomes `intronIC` should treat weak motif or snRNA hits as false positives; the adjudicator suppresses their calls only when the species-level evidence reaches `NOT_DETECTED`.
 
 ### min_u2
 The minimum number of U2-type introns (`= 200`) a genome needs before a per-genome EVT tail can be fit; below it the genome is `LOW_N` → `UNASSESSABLE` (per-intron `P_motif` still reported, no bearer/loss call). Opt-in `--adjudicator-min-u2 <N>` lowers it for a known-representative small set.
@@ -129,7 +129,7 @@ The per-species gate the adjudicator assigns over a genome's `P_motif` calls, on
 `motif_category` value for a genome whose `z_excess` lies in the `[2.60, 5.50)` gap and is not strength-rescued — the adjudicator abstains within support. Its strong-motif introns still receive `type_id = u12`; corroborate the species downstream.
 
 ### NOT_DETECTED
-`motif_category` value meaning the genome's strong calls are consistent with its own U2-type background. It is the only category that suppresses calls (all calls zeroed, `type_id = u2`). It is **not** itself a loss call — motif-silent divergent bearers can land here and are deferred to the snRNA/database layer.
+`motif_category` value meaning the genome's strong calls are consistent with its own U2-type background. It is the only category that suppresses calls (all calls zeroed, `type_id = u2`). It is **not** itself a loss call — motif-silent divergent bearers can land here, where motif evidence alone is insufficient and orthogonal evidence (e.g. minor-snRNA presence or phylogenetic context) is needed to resolve them.
 
 ### UNASSESSABLE
 `motif_category` value when a per-genome U2-type null cannot be referenced (`LOW_N` or a degenerate tail). Per-intron `P_motif` is reported as-is with no species call; calls are not suppressed.
@@ -181,7 +181,7 @@ A threshold-free measure of ranking quality (1.0 = perfect, 0.5 = chance). The h
 The regularized blend used in background correction: an empirical species composition is mixed with the human U2-type prior by weight `w = n/(n + n0)`, where `n` is the species' intron count and `n0` (default 1000) sets how much data is needed before the empirical estimate dominates (at `n = n0`, `w = 0.5`). It keeps low-count species from over-fitting a noisy composition.
 
 ### clade / leave-clade-out
-A clade is a monophyletic group of species; the training corpus spans 14 of them. **Leave-clade-out** validation holds an entire clade out of training and evaluates on it, testing genuine cross-lineage generalization (rather than leaking near-relatives between train and test). intronIC reports leave-clade-out AUC, ECE, and adjudicator cross-error rates.
+A clade is a monophyletic group of species; the training corpus spans 14 of them. **Leave-clade-out** validation holds an entire clade out of training and evaluates on it, testing genuine cross-lineage generalization (rather than leaking near-relatives between train and test). `intronIC` reports leave-clade-out AUC, ECE, and adjudicator cross-error rates.
 
 ### comparative genomics labeling
 Assigning training-set U12-type/U2-type labels from cross-species evidence (orthology and intron-position conservation) rather than from any single genome — the [IPA](#ipa-intron-position-analysis--orthology-labeling) approach ([Larue & Roy 2023](#references)). It provides labels robust to single-species motif noise.

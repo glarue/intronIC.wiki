@@ -5,7 +5,7 @@
 1. **Classification mode**: Score all annotated introns against expectations for U12-type introns, and classify each as U2- or U12-type using a single calibrated RBF SVM ensemble (v3 default: the `pmotif_adjudicated` raw-feature ensemble, 42 sub-models) on 6 sequence-derived motif features, followed by an output-level species adjudicator.
 2. **Extraction mode**: Retrieve all annotated intron sequences and associated metadata (using `intronIC extract`).
 
-intronIC supports multiple input modes:
+`intronIC` supports multiple input modes:
 - Genome + annotation (GFF3/GTF)
 - Genome + BED file for coordinate-based extraction
 - Pre-extracted sequences (`.iic` format) for classification-only runs
@@ -30,7 +30,7 @@ Despite their rarity, U12-type introns are functionally important and evolutiona
 
 ### Classification basics
 
-intronIC assigns each intron a binary classification (`u12` or `u2`) and an **adjusted score** (0–100) on the adjudicated calling scale. The call rule is: `type_id = u12` iff `P_motif ≥ 0.5` (equivalently `adjusted_score ≥ 50`) **and** the genome's [`motif_category`](Glossary#motif_category) is not `NOT_DETECTED`; otherwise `u2`. Here [`P_motif`](Glossary#p_motif) is the species-agnostic, Platt-calibrated motif probability from the SVM ensemble, and `motif_category` is the per-species population verdict from the adjudicator (only `NOT_DETECTED` suppresses calls; `INCONCLUSIVE`/`UNASSESSABLE` still let strong-motif introns call). A separate `rel_score` column re-centers the adjusted score on the default high-confidence threshold of 90, so `rel_score > 0` marks a U12-type call above that threshold; see [Output files](Output-files) for its full definition.
+`intronIC` assigns each intron a binary classification (`u12` or `u2`) and an **adjusted score** (0–100) on the adjudicated calling scale. The call rule is: `type_id = u12` iff `P_motif ≥ 0.5` (equivalently `adjusted_score ≥ 50`) **and** the genome's [`motif_category`](Glossary#motif_category) is not `NOT_DETECTED`; otherwise `u2`. Here [`P_motif`](Glossary#p_motif) is the species-agnostic, Platt-calibrated motif probability from the SVM ensemble, and `motif_category` is the per-species population verdict from the adjudicator (only `NOT_DETECTED` suppresses calls; `INCONCLUSIVE`/`UNASSESSABLE` still let strong-motif introns call). A separate `rel_score` column re-centers the adjusted score on the default high-confidence threshold of 90, so `rel_score > 0` marks a U12-type call above that threshold; see [Output files](Output-files) for its full definition.
 
 One useful sanity check is to examine the `plot.scatter.iic.png` and `plot.hex.iic.png` figures for clear separation between putative intron types.
 
@@ -50,7 +50,7 @@ The _C. elegans_ plot highlights the presence of a handful of spuriously U12-lik
 
 ### Classification method
 
-intronIC uses the following pipeline (v3):
+`intronIC` uses the following pipeline (v3):
 
 1. **PWM Scoring** — Score three key regions against position-weight matrices:
    - **5' splice site (donor)**: -3 to +9 relative to intron start
@@ -95,7 +95,7 @@ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91
 
 ### Additional features
 
-intronIC v3 also supports:
+`intronIC` v3 also supports:
 
 - **YAML configuration files** for managing complex parameter sets (see [Example usage](Example-usage#using-configuration-files))
 - **Pretrained model** producing a species-agnostic `P_motif` motif probability for cross-species classification, with no per-species recalibration

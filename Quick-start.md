@@ -59,7 +59,7 @@ intronIC test -p 4
 intronIC test --show-only
 ```
 
-This runs a smoke test to ensure intronIC is working correctly.
+This runs a smoke test to ensure `intronIC` is working correctly.
 
 ## Dependencies
 
@@ -100,7 +100,7 @@ By default, `intronIC` **includes non-canonical introns**, considers **only the 
 
 ## Configuration files
 
-intronIC supports YAML configuration files for managing complex runs. Configuration files are searched in this order:
+`intronIC` supports YAML configuration files for managing complex runs. Configuration files are searched in this order:
 
 1. Path specified by `--config`
 2. `.intronIC.yaml` in current directory
@@ -137,7 +137,7 @@ intronIC --config my_config.yaml -g genome.fa -a annotation.gff -n species
 
 ## Running on test dataset
 
-To test intronIC, use the bundled test data:
+To test `intronIC`, use the bundled test data:
 
 ```bash
 intronIC test -p 4
