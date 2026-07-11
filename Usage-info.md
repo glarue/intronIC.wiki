@@ -21,7 +21,7 @@ usage: intronIC [-h] [--version] [--quiet] [--debug] [--config CONFIG_PATH]
                 [-p PROCESSES] [--cv-processes CV_PROCESSES] [--streaming]
                 [--clean-names] [--no-clean-names] [-u] [--no-abbreviate]
                 [--abbreviate-filenames] [--no-headers] [--seed SEED]
-                {train,classify,extract} ...
+                {train,classify,extract,test} ...
 
 intronIC: Intron classification and extraction tool
 
@@ -32,7 +32,7 @@ positional arguments:
                         genome/annotation needed)
     classify            Extract and classify introns from genome/annotation
     extract             Extract intron sequences without classification
-    test                Run installation test with bundled test data
+    test                Run a quick installation test with bundled test data
 
 options:
   -h, --help            show this help message and exit
@@ -56,11 +56,15 @@ options:
   --species-prior PRIOR
                         Expected U12 prior for target species (0 to 1).
                         Adjusts classification probabilities via Bayes rule to
-                        account for different U12 base rates. Recommended
-                        values: - 0.005: Human-like species (default if not
-                        specified) - 1e-6: U12-absent species (C. elegans,
-                        many fungi) - 1e-4: U12-poor species Lower values
-                        reduce false positives in U12-free lineages.
+                        account for different U12 base rates. By default
+                        (None), no adjustment is applied - classifier uses raw
+                        probabilities from the model trained on human data
+                        without making assumptions about target species.
+                        Recommended values when adjustment is desired: -
+                        0.005: Human-like species (similar to training data) -
+                        1e-6: U12-absent species (C. elegans, many fungi) -
+                        1e-4: U12-poor species Lower values reduce false
+                        positives in U12-free lineages.
   --load-normalizer PATH
                         Load a saved normalizer (from a previous run, or any
                         compatible scaler pickle) and use it instead of

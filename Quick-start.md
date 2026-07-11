@@ -149,7 +149,7 @@ This automatically uses the included chromosome 19 test data and verifies your i
 
 If you prefer to manually test with specific files:
 
-* If you have installed via `pip`, the test data is bundled with the package. Use `intronIC test --show-only` to see the location, or download the chromosome 19 [FASTA](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz) and [GFF3](https://github.com/glarue/intronIC/raw/master/intronIC/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz) sample files into a directory of your choice.
+* If you have installed via `pip`, the test data is bundled with the package. Use `intronIC test --show-only` to see the location, or download the chromosome 19 [FASTA](https://github.com/glarue/intronIC/raw/main/src/intronIC/data/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz) and [GFF3](https://github.com/glarue/intronIC/raw/main/src/intronIC/data/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz) sample files into a directory of your choice.
 
 * If you have cloned the repo, first change to the `src/intronIC/data/test_data` subdirectory, which contains Ensembl annotations and sequence for chromosome 19 of the human genome. From the repo root, you can run `python -m intronIC` instead of `intronIC` in the following examples.
 
@@ -159,16 +159,22 @@ If you prefer to manually test with specific files:
 intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91.gff3.gz -n homo_sapiens
 ```
 
-The various output files contain different information about each intron; information can be cross-referenced by using the intron label (usually the first column of the file). U12-type introns are those (by default) with adjusted probability scores >90%, or equivalently relative scores >0. For example, here is an example U12-type AT-AC intron from the `meta.iic` file:
+The various output files contain different information about each intron; information can be cross-referenced by using the intron label (usually the first column of the file). An intron is classified **U12-type** when its `type_id` is `u12` (equivalently, when its adjusted score is ≥ 50). The `rel_score` column (2nd column) is centered on the 90% high-confidence threshold, so `rel_score > 0` marks the **high-confidence** U12-type subset — a stricter cutoff than the U12/U2 call itself. For example, here is a U12-type AT-AC intron from the `meta.iic` file (16 tab-delimited columns: `name`, `rel_score`, `dnts`, `motif_schematic`, `bp_context`, `bp_offset`, `length`, `parent`, `grandparent`, `index`, `family_size`, `frac_pos`, `phase`, `type_id`, `feature`, `attributes`):
 
 ```
-HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]     10.0    AT-AC   GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTTCCTTAAT...AATAC|TCC  CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCCAATAC     50719   ENST00000614285 ENSG00000141837 1       47      0.0     2       u12     cds     corrected
+HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTCCTTAATT...AATAC|TCC	CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCAATAC	-12	50719	ENST00000614285	ENSG00000141837	1	47	0.035	2	u12	cds	corrected
 ```
 
-To retrieve all U12-type introns from this file, one can filter based on the relative score (2nd column; U12-type introns have relative scores >0), e.g.
+To retrieve all U12-type introns from this file, filter on the `type_id` column (14th column), e.g.
 
 ```bash
-awk '($2!="NA" && $2>0)' homo_sapiens.meta.iic
+awk -F'\t' '$14 == "u12"' homo_sapiens.meta.iic
+```
+
+To restrict to the high-confidence subset instead, filter on the `rel_score` column (`rel_score > 0`):
+
+```bash
+awk -F'\t' '$2 != "NA" && $2 > 0' homo_sapiens.meta.iic
 ```
 
 ### Extract all annotated intron sequences

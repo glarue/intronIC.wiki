@@ -29,7 +29,7 @@ Earlier minor intron resources ([U12DB](http://genome.crg.es/datasets/u12/), [Sp
 
 ### Classification approach
 
-`intronIC` relegates the "how U12-like" question to a support vector machine (SVM) ensemble. The bundled v3 default is a **single** RBF-kernel SVM ensemble trained on a multi-species corpus. It scores each intron's **background-corrected raw motif log-odds** (5′SS, branch point, 3′SS) plus branch-point geometry into `P_motif` — a **species-agnostic, Platt-calibrated** U12-motif probability. A separate output-level **species adjudicator** then makes the per-species population call (`motif_category`) and writes the final `adjusted_score` calling column. The pipeline:
+`intronIC` relegates the "how U12-like" question to a support vector machine (SVM) ensemble. The bundled v3 default is a **42-model** RBF-kernel SVM ensemble trained on a multi-species corpus (97 species across 14 clades). It scores each intron's **background-corrected raw motif log-odds** (5′SS, branch point, 3′SS) plus branch-point geometry into `P_motif` — a **species-agnostic, Platt-calibrated** U12-motif probability. A separate output-level **species adjudicator** then makes the per-species population call (`motif_category`) and writes the final `adjusted_score` calling column. The pipeline:
 
 - Learns a non-linear decision boundary from curated reference data
 - Produces a species-agnostic probability (`P_motif`) that a user can threshold post-hoc at any confidence level

@@ -197,7 +197,7 @@ Streaming writes intron sequences to a temporary on-disk SQLite database during 
 intronIC -g genome.fa -a annotation.gff -n species --in-memory
 ```
 
-In-memory loads all intron sequences into memory at extraction time. It is also the path used internally by `--sequences` and `--bed` input modes (those bypass the per-contig streaming pipeline). On small single-contig inputs the per-contig overhead of streaming mode means in-memory is somewhat faster; on multi-contig genomes the two are roughly tied at typical parallelism levels.
+In-memory loads all intron sequences into memory at extraction time. It is also the path used internally by the `-q`/`--sequence-file` and `-b`/`--bed` input modes (those bypass the per-contig streaming pipeline). On small single-contig inputs the per-contig overhead of streaming mode means in-memory is somewhat faster; on multi-contig genomes the two are roughly tied at typical parallelism levels.
 
 ---
 
