@@ -50,7 +50,7 @@ _D. melanogaster_ retains a small complement of genuine U12-type introns (here 2
 
 ### Species-level gate suppression
 
-A genome that has lost the minor spliceosome entirely still carries a few introns whose motifs happen to look U12-like — the irreducible motif-strong false positives that every genome has. The species-level adjudicator is what keeps these from being reported as minor introns. The three panels below follow _C. elegans_ (complete U12-type loss) from raw motif scores, through the adjudicator's test, to the final call.
+A genome that has lost the minor spliceosome can still contain a few introns whose motifs happen to resemble U12-type sites by chance. Where they occur, these motif-strong false positives would be reported as minor introns if the call were made on motif alone. The species-level adjudicator is what prevents that. The three panels below follow _C. elegans_ (complete U12-type loss) from raw motif scores, through the adjudicator's test, to the final call.
 
 **1. Raw motif scores (unadjudicated).** Each intron is coloured by its own motif probability `P_motif`, before any species-level decision (`.plot.scatter_raw.iic.png`, emitted only for `NOT_DETECTED` genomes). Eight introns score above the 90% motif threshold and 13 more between 50% and 90% — but they are few, and sit at the ragged edge of the U2-type cloud rather than forming the distinct, well-separated population seen in _D. melanogaster_ or human.
 

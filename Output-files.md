@@ -10,7 +10,7 @@ For many use-cases, the most important files will be:
 
 * [`bed.iic`](#bediic) - BED file of intron coordinates, with the adjudicated calling score (`adjusted_score`, 0–100) in the 5th column
 
-* [`meta.iic`](#metaiic) - metadata file with intron info such as parent transcript/gene, ordinal index, phase, position as % of coding sequence, etc.
+* [`meta.iic`](#metaiic) - metadata file with intron info such as parent transcript/gene, ordinal index, phase, fractional position along the transcript, etc.
 
 * [`introns.iic`](#intronsiic) - full intron sequences, with the (first-pass) SVM score in the 2nd column
 
@@ -19,11 +19,11 @@ For many use-cases, the most important files will be:
 A mapping table of unique, scored intron labels and their corresponding duplicate intron labels:
 
 ```
-HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)     HomSap-gene-DIAPH2@rna-NM_007309.4_23(26);[o:i];[i]
+ENST00000359596:intron_38433875_38440744	ENST00000355481:intron_38433875_38440744
 ```
 
-1. scored intron label
-2. duplicate intron label
+1. scored intron key (`<transcript>:intron_<start>_<stop>`)
+2. duplicate intron key sharing those coordinates
 
 #### `introns.iic`
 
@@ -31,14 +31,16 @@ All of the annotated intron sequences, including any introns not meeting scoring
 
 
 ```
-HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)      100.0   TTTCAGCTCAAATTCTCAAGAGCAACCTTGCATCAATGGAACAACAAATTGTTCATCTGGAACGTGACATCAAGAAATTCCCCCAAGCAGAAAATCAACACGATAAGTTTGTGGAAAAGATGACC        ATATCCTTTATTTAT[...]TTAACAAAAAGCTAC       AGCTTTACAAAGACTGCCCGAGAACAGTATGAAAAACTCTCCACCATGCACAACAACATGATGAAGCTCTATGAGAATCTTGGAGAATACTTCATTTTTGACTCAAAGACAGTGAGCATAGAAGAGTTCTTTGGTGATCTCAACAACTTCCGAACTTTGTTTTTG
+HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	100.0	AGCGAAGACAACGTGGTGAGAAAATACGCCAAAAAGATCACCGAATGGCC	ATATCCTTTTGCCCGAACCCCAGCAGCAGCTGCGCCTCCC[...]TCTTTTCTTTGAACAAGATTTTTCCTTAATTCCCCAATAC	TCCCTTTGAATATATGATTTTAGCCACCATCATAGCGAATTGCATCGTCC
 ```
 
+(the intron sequence is shown truncated as `[...]`; real rows carry the full sequence)
+
 1. label (without score tag)
-2. score — the (first-pass) SVM U12-type probability (0–100), or `NA` if unscored. **This is not the adjudicated call** — use `type_id` in `score_info.iic`/`meta.iic` for the final U12-type/U2-type label
-3. upstream (5′ exon) sequence (100 nt by default, configurable via `--flank-len`)
+2. score: the first-pass SVM U12-type probability (0–100), or `NA` if unscored. This is not the adjudicated call; use `type_id` in `score_info.iic`/`meta.iic` for the final U12-type/U2-type label
+3. upstream (5′ exon) sequence (50 nt by default, set with `--flank-len`)
 4. intron sequence
-5. downstream (3′ exon) sequence (100 nt by default, configurable via `--flank-len`)
+5. downstream (3′ exon) sequence (50 nt by default, set with `--flank-len`)
 
 This file (name, score, upstream flank, intron seq, downstream flank) is also the input format for `-q`/`--sequence-file` re-scoring mode.
 
@@ -47,13 +49,13 @@ This file (name, score, upstream flank, intron seq, downstream flank) is also th
 A BED format file of intron coordinates with the adjudicated calling score and labels:
 
 ```
-NC_000023.11      97247840        97348115        HomSap-gene-DIAPH2@rna-NM_006729.5_23(26);9.999% 99.99999999997891    +
+19	13455212	13505931	HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	100	-	corrected
 ```
 
 1. genomic region (e.g. 'chr1')
 2. start coordinate (**0-indexed**)
 3. end coordinate (**1-indexed**)
-4. label (including rounded score tag)
+4. label (with any coordinate-correction tag, e.g. `[c:-1]`; no score tag)
 5. `adjusted_score` — the adjudicated 0–100 calling scale (synced from `score_info.iic` after adjudication); `≥ 50` ⟺ `u12`. `NA` if unscored
 6. strand
 7. attributes (comma-separated flag list, same as `meta.iic` column 16)
@@ -69,7 +71,7 @@ A human-readable run log (`<name>.iic.log`) of the information generated during 
 Additional metadata for each intron (ordered by increasing U12-type score):
 
 ```
-HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA...TGTTCCTTAACA/ATGTTCCTTAAC...GCTAC|AGC  TGATTGATTGCCTTTAAAAGGTACTGTTGAGCCA[TGTTCCTTAACA]AAAAGCTAC    100276  rna-NM_006729.5 gene-DIAPH2     23      26      86.025  0       u12     cds
+HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTCCTTAATT...AATAC|TCC	CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCAATAC	-12	50719	ENST00000614285	ENSG00000141837	1	47	0.035	2	u12	cds	corrected
 ```
 
 1. label
@@ -83,7 +85,7 @@ HomSap-gene-DIAPH2@rna-NM_006729.5_23(26)        10.0    AT-AC   ACC|ATATCCTTTA.
 9. parent gene
 10. ordinal position in transcript
 11. total introns in transcript
-12. fractional position in transcript as a percentage of the coding length, e.g. 50.0 for an intron that interrupts the coding sequence between codons 15 and 16 out of 30.
+12. `frac_pos` — fractional position of the intron along the mature transcript, in [0, 1] (e.g. `0.035` for an intron near the 5′ end, `0.5` at the midpoint)
 13. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
 14. `type_id` — binary classification (`u12` or `u2`), synced from `score_info.iic` (the authoritative call). A `u12` label may include introns with probabilities well below the high-confidence threshold; filter on `rel_score > 0` for high-confidence calls only
 15. genomic feature used to define the intron (e.g. `cds`, `exon`)

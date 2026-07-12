@@ -39,14 +39,14 @@ To train against the legacy human set, pass `--reference-u12s u12_reference_huma
 
 #### Reference sequence formatting
 
-The required tab-separated columns in the reference sequence files are:
+The reference sequence files are tab-separated. User-supplied sequences need only four columns:
 
 1. Name (or whitespace)
 2. Upstream flanking sequence (>= the number of upstream bases in the 5' scoring region)
 3. Intron sequence
 4. Downstream flanking sequence (>= the number of downstream bases in the 3' scoring region)
 
-*Some additional bookkeeping information is included in the default reference sequences*; if supplying your own sequences, only the above columns are necessary.
+An optional score may be given as a second column, between the name and the upstream sequence (the same layout as `introns.iic`); it is ignored on input. The bundled reference files carry this score plus extra provenance columns, so the example below has the layout `name, score, upstream, intron, downstream, provenance, count`.
 
 ```
 HomSap-ENSG00000174444@ENST00000307961_3(9)      99.715  GGATGTTCTGATGCTGTTTGCTACCATGCATAATAGTCATGGGTTGGTATGTATGATGAAGCAGCTACAACTTTTATCTCTT
