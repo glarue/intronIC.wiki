@@ -46,7 +46,7 @@ Here are the same kinds of plots for species with significant (_D. melanogaster_
 |:---:|:---:|
 | <img src="images/drosophila_melanogaster.cds.example.plot.scatter.iic.png" width="400" /> | <img src="images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png" width="400" /> |
 
-The _C. elegans_ plot highlights the presence of a handful of spuriously U12-like introns (red)—previously described in the literature—whose separation from the main cluster of introns is much less clear than in the case of the true positives in _D. melanogaster_.
+_D. melanogaster_ has undergone extensive but incomplete minor-intron loss: it retains a small complement of genuine U12-type introns (here 20, of which 18 are high-confidence at >90%, in green) that form a compact cluster cleanly separated from the main U2-type population. _C. elegans_ has lost the minor spliceosome entirely and shows no such cluster — its few motif-strong outliers are indistinguishable from the U2-type background, so the species-level adjudicator marks the genome `NOT_DETECTED` and leaves them classified as U2-type (0 U12-type calls) rather than reporting them as minor introns.
 
 ### Classification method
 
