@@ -11,7 +11,7 @@ The downstream boundary of an intron, where the spliceosome cleaves and joins th
 The upstream boundary of an intron, recognized first during spliceosome assembly. Its terminal dinucleotide is GT (or GC) in most introns and AT in the AT-AC minor subtype. The 5′ splice site carries the strongest type-discriminating signal; `intronIC` scores a window from −3 to +9 relative to the intron start.
 
 ### AT-AC / GC-AG / GT-AG (terminal dinucleotide)
-The first two and last two intron bases, named 5′-3′ (e.g. `GT-AG`). GT-AG is by far the most common; GC-AG is a minor major-spliceosome variant; AT-AC is the diagnostic — though not exclusive — terminal dinucleotide of the minor spliceosome. Roughly 25% of U12-type introns are AT-AC and ~75% are GT-AG, so terminal dinucleotide alone does not classify an intron.
+The first two and last two intron bases, named 5′-3′ (e.g. `GT-AG`). GT-AG is by far the most common; GC-AG is a minor major-spliceosome variant; AT-AC is the diagnostic (though not exclusive) terminal dinucleotide of the minor spliceosome. Roughly 25% of U12-type introns are AT-AC and ~75% are GT-AG, so terminal dinucleotide alone does not classify an intron.
 
 ### branch point (BP / BPS)
 The intronic adenosine whose 2′-OH attacks the 5′ splice site to form the lariat intermediate, embedded in a branch point sequence (BPS). The major spliceosome uses a loose consensus 18–40 nt upstream of the 3′ splice site; the minor spliceosome uses a highly conserved motif (consensus TCCTTAAC) typically 10–15 nt from the 3′ splice site. `intronIC` scans a −55 to −5 window and scores the branch point against 12 bp PWMs derived from CoLa-seq data ([Zeng et al. 2022](#references)).
@@ -38,7 +38,7 @@ Small nuclear RNAs (snRNAs) and the small nuclear ribonucleoproteins (snRNPs) th
 An intron excised by the minor (U12-dependent) spliceosome, distinguished by a strong, conserved 5′ splice site and branch point motif rather than by its terminal dinucleotide. Classifying an intron as U12-type versus U2-type is `intronIC`'s central task.
 
 ### U2-type intron
-An intron excised by the major (U2-dependent) spliceosome — the ordinary case for the vast majority of eukaryotic introns. In `intronIC` output, U2-type is the default (`type_id = u2`) call for any intron not classified as U12-type.
+An intron excised by the major (U2-dependent) spliceosome: the ordinary case for the vast majority of eukaryotic introns. In `intronIC` output, U2-type is the default (`type_id = u2`) call for any intron not classified as U12-type.
 
 ## Scoring and model
 
@@ -55,10 +55,10 @@ The distance of the selected branch point adenosine from the 3′ splice site (a
 A model feature quantifying how confidently the branch point scan selected its adenosine over competing positions in the search window. Low confidence flags ambiguous branch point placement.
 
 ### ensemble margin
-The raw-feature SVM ensemble's signed `decision_function` output for an intron — its distance from the decision boundary. This single quantity feeds [Platt calibration](#platt-calibration) to produce `P_motif` and (at the genome's upper tail) drives the strength gate. The terms **decision_function**, **decision distance**, and **margin** all refer to this same ensemble margin; `intronIC` uses the un-clipped margin (not the isotonic probability, which saturates at 0/1).
+The raw-feature SVM ensemble's signed `decision_function` output for an intron, its distance from the decision boundary. This single quantity feeds [Platt calibration](#platt-calibration) to produce `P_motif` and (at the genome's upper tail) drives the strength gate. The terms **decision_function**, **decision distance**, and **margin** all refer to this same ensemble margin; `intronIC` uses the un-clipped margin (not the isotonic probability, which saturates at 0/1).
 
 ### ensemble_sigma
-The standard deviation of an intron's per-model probability across the 42 ensemble sub-models — a per-intron uncertainty descriptor. It is reported for auditability and is not part of the call.
+The standard deviation of an intron's per-model probability across the 42 ensemble sub-models, a per-intron uncertainty descriptor. It is reported for auditability and is not part of the call.
 
 ### isotonic calibration
 A monotone, non-parametric mapping from a model score to a probability, used internally by each SVM sub-model. The bundle's isotonic probability saturates near 0 and 1, which is why `P_motif` is derived from the margin via [Platt calibration](#platt-calibration) instead. The isotonic-based `svm_score` column is retained only for auditability.
@@ -79,7 +79,7 @@ A per-position table of the four nucleotide frequencies observed at a motif, use
 The background-corrected raw motif log-odds (`5'_raw`, `bp_raw`, `3'_raw`) plus `bp_offset`, `bp_scan_confidence`, and `support2_raw` — the six features the v3 ensemble consumes **directly**, without per-species z-normalization. Scoring the absolute (raw) log-odds, rather than z-scored features, is the core v3 architectural change (see [z-normalization (removed in v3)](#z-normalization-removed-in-v3)).
 
 ### RBF-SVM ensemble (sub-models / bagging)
-The classifier is an ensemble of 42 sub-models (210 sub-estimators total), each a support-vector machine with a radial basis function (RBF) kernel (C = 200, γ = 0.001). Bagging — training sub-models on resampled data and averaging them — reduces variance and yields the per-intron `ensemble_sigma`. The ensemble's averaged margin, not any single model, drives the call.
+The classifier is an ensemble of 42 sub-models (210 sub-estimators total), each a support-vector machine with a radial basis function (RBF) kernel (C = 200, γ = 0.001). Bagging (training sub-models on resampled data and averaging them) reduces variance and yields the per-intron `ensemble_sigma`. The ensemble's averaged margin, not any single model, drives the call.
 
 ### support2_raw
 A model feature (the raw analog of the earlier `support2`) summarizing corroborating motif support for an intron. It is one of the six declared inputs.
@@ -93,7 +93,7 @@ Per-species rescaling of motif features to a common location/scale, used through
 ## Species adjudicator
 
 ### anchors (loss_ceiling_z / bearer_floor_z)
-The two frozen `z_excess` thresholds that bound the adjudicator gate. **`loss_ceiling_z = 2.60`** is the empirical highest-`z_excess` snRNA-confirmed U12-loss in the calibration panel (*Aspergillus coremiiformis*, which retains only U4atac/U6atac); at or below it, calls are consistent with the U2-type background → `NOT_DETECTED`. **`bearer_floor_z = 5.50`** is a **trust threshold** (not a separator), widened from 4.00 because the near-floor zone is genuinely mixed — loss *Monocercomonoides* (z ≈ 4.24) sits adjacent to bearer *Blyttiomyces* (z ≈ 4.54) — so above 5.50 a count-based `DETECTED` call is trustworthy without corroboration. The `[2.60, 5.50)` gap is `INCONCLUSIVE`.
+The two frozen `z_excess` thresholds that bound the adjudicator gate. **`loss_ceiling_z = 2.60`** is the empirical highest-`z_excess` snRNA-confirmed U12-loss in the calibration panel (*Aspergillus coremiiformis*, which retains only U4atac/U6atac); at or below it, calls are consistent with the U2-type background → `NOT_DETECTED`. **`bearer_floor_z = 5.50`** is a **trust threshold** (not a separator), widened from 4.00 because the near-floor zone is genuinely mixed (loss *Monocercomonoides* at z ≈ 4.24 sits adjacent to bearer *Blyttiomyces* at z ≈ 4.54), so above 5.50 a count-based `DETECTED` call is trustworthy without corroboration. The `[2.60, 5.50)` gap is `INCONCLUSIVE`.
 
 ### bearer
 A **U12-type bearer** — a species whose genome contains a functional minor spliceosome and a population of U12-type introns. The adjudicator's job is to distinguish genuine bearers from U12-loss lineages whose motif-strong false positives merely reflect their U2-type background.
@@ -105,13 +105,13 @@ The minimum number of calls (`= 3`) a genome must have before its upper-tail cal
 The 95th percentile of the un-clipped ensemble margins over a genome's calls — a measure of how strong its strongest calls are. `cs_p95 ≥ 5.0` is a **null-free co-fallback** in the strength gate; 5.0 corresponds to a per-genome ~0.5% outlier test (`cs_p95 = 5.0 ↔ p_gumbel_p95 ≈ 0.005`), retained because it stays stable where a genome's EVT fit is noisy.
 
 ### extreme-value theory (EVT) / Gumbel null
-The statistical framework for the distribution of maxima of many draws ([Coles 2001](#references)). `intronIC` fits, per genome, a Gumbel extreme-value null to its U2-type margin tail — a model of how large a margin the genome's own background noise can produce by chance. Both `z_excess` and `p_gumbel_p95` are computed against this per-genome null, so every species is judged against its own composition.
+The statistical framework for the distribution of maxima of many draws ([Coles 2001](#references)). `intronIC` fits, per genome, a Gumbel extreme-value null to its U2-type margin tail, a model of how large a margin the genome's own background noise can produce by chance. Both `z_excess` and `p_gumbel_p95` are computed against this per-genome null, so every species is judged against its own composition.
 
 ### false positive (loss-FP)
-A motif-strong call in a genome that is a true U12-loss (or U12-absent) lineage — i.e. a U2-type intron whose motif happens to resemble U12-type. Every genome has an irreducible motif-strong floor of these; the adjudicator's anchors are calibrated so that loss-FPs do not trigger a `DETECTED` species call.
+A motif-strong call in a genome that is a true U12-loss (or U12-absent) lineage, i.e. a U2-type intron whose motif happens to resemble U12-type. Every genome has an irreducible motif-strong floor of these; the adjudicator's anchors are calibrated so that loss-FPs do not trigger a `DETECTED` species call.
 
 ### hard negative
-A U2-type training or evaluation intron whose motif closely mimics U12-type — the U2-type introns nearest the decision boundary. Their density at the boundary is what teaches the ensemble a tight U12-type region; the deployed model trains on all positives plus an imbalanced (class-weighted) hard-negative set.
+A U2-type training or evaluation intron whose motif closely mimics U12-type, the U2-type introns nearest the decision boundary. Their density at the boundary is what teaches the ensemble a tight U12-type region; the deployed model trains on all positives plus an imbalanced (class-weighted) hard-negative set.
 
 ### loss
 A **U12-loss** (or **U12-absent**) lineage — one that has lost the minor spliceosome (and hence its U12-type introns), documented in *C. elegans*, various fungi (e.g. Dikarya), kinetoplastids, microsporidians, and some other protists. In such genomes `intronIC` should treat weak motif or snRNA hits as false positives; the adjudicator suppresses their calls only when the species-level evidence reaches `NOT_DETECTED`.
@@ -175,7 +175,7 @@ The authoritative per-intron classification, `u12` or `u2` (never `NA`). `type_i
 ## Data and evaluation
 
 ### AUC (area under the ROC curve)
-A threshold-free measure of ranking quality (1.0 = perfect, 0.5 = chance). The headline v3 result is leave-clade-out AUC on loss-species false-positive discrimination: **0.916** for raw motif features versus **0.786** for z-normalized features — the primary reason z-normalization was removed, since it manufactures loss-species false positives.
+A threshold-free measure of ranking quality (1.0 = perfect, 0.5 = chance). The headline v3 result is leave-clade-out AUC on loss-species false-positive discrimination: **0.916** for raw motif features versus **0.786** for z-normalized features. This is the primary reason z-normalization was removed, since it manufactures loss-species false positives.
 
 ### Bayesian shrinkage (n0)
 The regularized blend used in background correction: an empirical species composition is mixed with the human U2-type prior by weight `w = n/(n + n0)`, where `n` is the species' intron count and `n0` (default 1000) sets how much data is needed before the empirical estimate dominates (at `n = n0`, `w = 0.5`). It keeps low-count species from over-fitting a noisy composition.
@@ -194,7 +194,7 @@ The average gap between predicted probability and observed frequency, measuring 
 The comparative-genomic method used to label training introns: aligning orthologous genes across species and using conserved intron positions and motifs to assign a confident U12-type or U2-type label ([Larue & Roy 2023](#references)). It is the label source for the v3 corpus (inclusion required ≥3 species per ortholog group across ≥2 phyla).
 
 ### singleton-decay filter
-A corpus cleaning step that drops U12-type records supported in only a single lineage and showing motif decay — likely lineage-specific U12→U2 conversion events rather than conserved minor introns (37 records dropped in the May 2026 build). It removes probable label noise before training.
+A corpus cleaning step that drops U12-type records supported in only a single lineage and showing motif decay, likely lineage-specific U12→U2 conversion events rather than conserved minor introns (37 records dropped in the May 2026 build). It removes probable label noise before training.
 
 ### training corpus
 The v3 training pool the bundled model was fit on: **41,333 introns = 10,003 U12-type + 31,330 U2-type**, drawn from **97 species across 14 clades** (post-singleton-decay filter), with labels assigned by comparative genomics / [IPA](#ipa-intron-position-analysis--orthology-labeling). A further **5 species (790 U12-type positives)** are held out for evaluation, on which the model reaches F1 = 1.000 and Brier ≈ 4×10⁻⁶. See [Training-data-and-PWMs](Training-data-and-PWMs).

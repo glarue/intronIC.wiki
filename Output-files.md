@@ -56,7 +56,7 @@ A BED format file of intron coordinates with the adjudicated calling score and l
 2. start coordinate (**0-indexed**)
 3. end coordinate (**1-indexed**)
 4. label (with any coordinate-correction tag, e.g. `[c:-1]`; no score tag)
-5. `adjusted_score` — the adjudicated 0–100 calling scale (synced from `score_info.iic` after adjudication); `≥ 50` ⟺ `u12`. `NA` if unscored
+5. `adjusted_score`: the adjudicated 0–100 calling scale (synced from `score_info.iic` after adjudication); `≥ 50` ⟺ `u12`. `NA` if unscored
 6. strand
 7. attributes (comma-separated flag list, same as `meta.iic` column 16)
 
@@ -64,7 +64,7 @@ A BED format file of intron coordinates with the adjudicated calling score and l
 
 #### `.iic.log`
 
-A human-readable run log (`<name>.iic.log`) of the information generated during operation, including total number of introns processed, excluded, etc., the per-species adjudication summary, and total number of U12-type introns identified. This file is not machine-parseable — use the JSON/TSV outputs for data.
+A human-readable run log (`<name>.iic.log`) of the information generated during operation, including total number of introns processed, excluded, etc., the per-species adjudication summary, and total number of U12-type introns identified. This file is not machine-parseable; use the JSON/TSV outputs for data.
 
 #### `meta.iic`
 
@@ -75,25 +75,25 @@ HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT
 ```
 
 1. label
-2. `rel_score` — signed, centered on the 90% high-confidence threshold, range ≈ [−90, +10]; `> 0` marks a high-confidence U12-type call. `rel_score < 0` means "below the 90% threshold", **not** "U2-type". Synced from `score_info.iic`
+2. `rel_score`: signed, centered on the 90% high-confidence threshold, range ≈ [−90, +10]; `> 0` marks a high-confidence U12-type call. `rel_score < 0` means "below the 90% threshold", **not** "U2-type". Synced from `score_info.iic`
 3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
 4. motif string (5', U12/U2 BPS, 3')
 5. BPS location in context of 3' end
-6. bp_offset — branch point adenosine position relative to 3'SS (e.g. -13)
+6. bp_offset: branch point adenosine position relative to 3'SS (e.g. -13)
 7. length (bp)
 8. parent transcript
 9. parent gene
 10. ordinal position in transcript
 11. total introns in transcript
-12. `frac_pos` — fractional position of the intron along the mature transcript, in [0, 1] (e.g. `0.035` for an intron near the 5′ end, `0.5` at the midpoint)
+12. `frac_pos`: fractional position of the intron along the mature transcript, in [0, 1] (e.g. `0.035` for an intron near the 5′ end, `0.5` at the midpoint)
 13. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
-14. `type_id` — binary classification (`u12` or `u2`), synced from `score_info.iic` (the authoritative call). A `u12` label may include introns with probabilities well below the high-confidence threshold; filter on `rel_score > 0` for high-confidence calls only
+14. `type_id`: binary classification (`u12` or `u2`), synced from `score_info.iic` (the authoritative call). A `u12` label may include introns with probabilities well below the high-confidence threshold; filter on `rel_score > 0` for high-confidence calls only
 15. genomic feature used to define the intron (e.g. `cds`, `exon`)
 16. attributes (comma-separated tags indicating special conditions, e.g. `noncanonical`, `corrected`, `not_longest_isoform`, `duplicate`)
 
 #### `score_info.iic`
 
-The authoritative per-intron feature + call matrix — **38 tab-separated columns** with a header row (omit with `--no-headers`). It contains **only scored introns** (omitted introns appear in `meta.iic`/`bed.iic`/`introns.iic`, not here — join on the `name` column). Rows are written in two stages: the base writer emits columns 1–26, then the species adjudicator re-reads the file, **appends** columns 27–38, and **overwrites** `rel_score` (col 2) and `adjusted_score` (col 25). Two missing-value sentinels are used: base columns write `NA`; the appended adjudicator columns write lowercase `nan`.
+The authoritative per-intron feature + call matrix: **38 tab-separated columns** with a header row (omit with `--no-headers`). It contains **only scored introns** (omitted introns appear in `meta.iic`/`bed.iic`/`introns.iic`, not here; join on the `name` column). Rows are written in two stages: the base writer emits columns 1–26, then the species adjudicator re-reads the file, **appends** columns 27–38, and **overwrites** `rel_score` (col 2) and `adjusted_score` (col 25). Two missing-value sentinels are used: base columns write `NA`; the appended adjudicator columns write lowercase `nan`.
 
 Columns marked **[S]** are per-species constants (identical on every row); all others are per-intron.
 
@@ -138,7 +138,7 @@ Columns marked **[S]** are per-species constants (identical on every row); all o
 | 37 | `P_adj_hi` | *(legacy)* `== P_adj` |
 | 38 | **`type_id`** | **resolved call** `u12`/`u2` (never `NA`) |
 
-**Reading the call:** key off **`P_motif` (27) + `motif_category` (33) + `type_id` (38)**. `type_id = u12` iff `P_motif ≥ 0.5` **and** `motif_category ≠ NOT_DETECTED`. Columns 34–37 (`q`, `P_adj`, `P_adj_lo/hi`) are **legacy** — `q` is degenerate 0/1 and the `P_adj` CI has collapsed to a point (species uncertainty now lives in `motif_category`, not a per-intron CI) — but `adjusted_score`/`rel_score`/`type_id` are still *derived from* `P_adj`, so the chain remains load-bearing. `svm_score` (3) is a **different** calibration than `P_motif` and is **not** the call; don't threshold it.
+**Reading the call:** key off **`P_motif` (27) + `motif_category` (33) + `type_id` (38)**. `type_id = u12` iff `P_motif ≥ 0.5` **and** `motif_category ≠ NOT_DETECTED`. Columns 34–37 (`q`, `P_adj`, `P_adj_lo/hi`) are **legacy**: `q` is degenerate 0/1 and the `P_adj` CI has collapsed to a point (species uncertainty now lives in `motif_category`, not a per-intron CI). But `adjusted_score`/`rel_score`/`type_id` are still *derived from* `P_adj`, so the chain remains load-bearing. `svm_score` (3) is a **different** calibration than `P_motif` and is **not** the call; don't threshold it.
 
 ### `metrics.iic.json`
 
@@ -197,7 +197,7 @@ The species-agnostic, Platt-calibrated probability that an intron's **motif** is
 
 ### `adjusted_score` (0–100) — the calling scale
 
-`adjusted_score = 100·P_adj`, where `P_adj = q·P_motif` and `q ∈ {0,1}` is the binary effective gate (`q = 0` only when the genome's `motif_category` is `NOT_DETECTED`, else `q = 1`). So in any non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. The call is `adjusted_score ≥ 50` ⟺ `u12`. (This is the **adjudicated** calling scale, **not** the v2.7 discount penalty — the continuous discount was removed in v3.)
+`adjusted_score = 100·P_adj`, where `P_adj = q·P_motif` and `q ∈ {0,1}` is the binary effective gate (`q = 0` only when the genome's `motif_category` is `NOT_DETECTED`, else `q = 1`). So in any non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. The call is `adjusted_score ≥ 50` ⟺ `u12`. (This is the **adjudicated** calling scale, **not** the v2.7 discount penalty; the continuous discount was removed in v3.)
 
 ### `rel_score`
 

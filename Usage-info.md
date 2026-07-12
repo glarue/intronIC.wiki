@@ -188,8 +188,8 @@ Examples:
 
 `intronIC` v3 scores the background-corrected **raw motif log-odds** directly and moves all per-species adaptation into the output-level [species adjudicator](Technical-algorithm#species-adjudicator). Several flags from the v2.5–v2.7 z-normalization / mode-separation / continuous-discount stack are therefore **accepted but ignored** (no-ops); they are retained only so existing command lines keep running:
 
-- `--normalizer-mode`, `--load-normalizer`, `--save-normalizer` — there is no per-species normalizer to fit, load, or save (the help text above still describes the old behavior, but these have no effect in v3).
-- `--no-continuous-discount` and the `--discount-*` family (`--discount-k-overcall`, `--discount-tau-overcall`, `--discount-k-weakmot`, `--discount-tau-motif`) — the continuous per-intron discount was removed.
-- `--no-mode-sep`, `--mode-sep-*` — the mode-separation second pass was removed.
+- `--normalizer-mode`, `--load-normalizer`, `--save-normalizer`: there is no per-species normalizer to fit, load, or save (the help text above still describes the old behavior, but these have no effect in v3).
+- `--no-continuous-discount` and the `--discount-*` family (`--discount-k-overcall`, `--discount-tau-overcall`, `--discount-k-weakmot`, `--discount-tau-motif`): the continuous per-intron discount was removed.
+- `--no-mode-sep`, `--mode-sep-*`: the mode-separation second pass was removed.
 
 Flags that remain **live** in v3 include `--species-prior` (optional Bayesian prior adjustment), `--adjudicator-min-u2` (lets a small `-q` set or genome self-adjudicate against its own U2 tail), and, for `intronIC train`, `--scoring-mode {pmotif_adjudicated, raw_gated}` (default `pmotif_adjudicated`).

@@ -65,13 +65,13 @@ This runs a smoke test to ensure `intronIC` is working correctly.
 
 `intronIC` requires Python 3.10+ and the following packages:
 
-* **[numpy](https://numpy.org/)** `>=1.19.0` — Numerical operations
-* **[scipy](https://scipy.org/)** `>=1.5.0` — Scientific computing
-* **[scikit-learn](https://scikit-learn.org/)** `>=0.22` — SVM classifier
-* **[biogl](https://github.com/glarue/biogl)** `>=3.0` — Bioinformatics utilities
-* **[matplotlib](https://matplotlib.org/)** (optional) — Plotting
-* **[rich](https://rich.readthedocs.io/)** (optional) — Progress bars
-* **[pyyaml](https://pyyaml.org/)** (optional) — Configuration files
+* **[numpy](https://numpy.org/)** `>=1.19.0`: Numerical operations
+* **[scipy](https://scipy.org/)** `>=1.5.0`: Scientific computing
+* **[scikit-learn](https://scikit-learn.org/)** `>=0.22`: SVM classifier
+* **[biogl](https://github.com/glarue/biogl)** `>=3.0`: Bioinformatics utilities
+* **[matplotlib](https://matplotlib.org/)** (optional): Plotting
+* **[rich](https://rich.readthedocs.io/)** (optional): Progress bars
+* **[pyyaml](https://pyyaml.org/)** (optional): Configuration files
 
 All required dependencies are installed automatically by pip.
 

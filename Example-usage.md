@@ -18,7 +18,7 @@ intronIC test --show-only
 
 If you prefer to run classification manually with test data:
 
-* Test data is bundled with the package—use `intronIC test --show-only` to find its location
+* Test data is bundled with the package; use `intronIC test --show-only` to find its location
 * Alternatively, download the chromosome 19 test files:
   - [FASTA](https://github.com/glarue/intronIC/raw/main/src/intronIC/data/test_data/Homo_sapiens.Chr19.Ensembl_91.fa.gz)
   - [GFF3](https://github.com/glarue/intronIC/raw/main/src/intronIC/data/test_data/Homo_sapiens.Chr19.Ensembl_91.gff3.gz)
@@ -59,7 +59,7 @@ To extract introns without classification:
 intronIC extract -g genome.fa -a annotation.gff -n species
 ```
 
-Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `.iic.log` file. The excerpt below is illustrative — exact line counts, status lines, and model-loading messages may differ across versions.
+Information about the run will be printed to the screen; this same information (plus some additional details) can be found in the `.iic.log` file. The excerpt below is illustrative: exact line counts, status lines, and model-loading messages may differ across versions.
 
 ```
 ================================================================================
