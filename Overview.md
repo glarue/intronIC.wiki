@@ -40,13 +40,23 @@ For example, here is the score scatter plot for introns in human (each point is 
   <img src="images/homo_sapiens.cds.example.plot.scatter.iic.png" width="500" />
 </p>
 
-Here are the same kinds of plots for species with significant (_D. melanogaster_) and complete (_C. elegans_) minor intron loss:
+Here is the same kind of plot for _D. melanogaster_, which has undergone significant — but incomplete — minor intron loss:
 
-| _D. melanogaster_ | _C. elegans_ |
+<p align="center">
+  <img src="images/drosophila_melanogaster.cds.example.plot.scatter.iic.png" width="500" />
+</p>
+
+_D. melanogaster_ retains a small complement of genuine U12-type introns (here 20, of which 18 are high-confidence at >90%, shown in green) that form a compact cluster cleanly separated from the main U2-type population — a shrunken but unambiguous minor-intron set.
+
+### Species-level gate suppression
+
+A genome that has lost the minor spliceosome entirely still carries a few introns whose motifs happen to look U12-like — the irreducible motif-strong false positives that every genome has. The species-level adjudicator is what keeps these from being reported as minor introns. Its decision is clearest with _C. elegans_ (complete U12-type loss) viewed two ways:
+
+| _C. elegans_ — adjudicated call | _C. elegans_ — raw motif score |
 |:---:|:---:|
-| <img src="images/drosophila_melanogaster.cds.example.plot.scatter.iic.png" width="400" /> | <img src="images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png" width="400" /> |
+| <img src="images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png" width="400" /> | <img src="images/caenorhabditis_elegans.cds.example.plot.scatter_raw.iic.png" width="400" /> |
 
-_D. melanogaster_ has undergone extensive but incomplete minor-intron loss: it retains a small complement of genuine U12-type introns (here 20, of which 18 are high-confidence at >90%, in green) that form a compact cluster cleanly separated from the main U2-type population. _C. elegans_ has lost the minor spliceosome entirely and shows no such cluster — its few motif-strong outliers are indistinguishable from the U2-type background, so the species-level adjudicator marks the genome `NOT_DETECTED` and leaves them classified as U2-type (0 U12-type calls) rather than reporting them as minor introns.
+The left panel is the standard scatter, coloured by the final call. The right panel (`.plot.scatter_raw.iic.png`, emitted only for `NOT_DETECTED` genomes) colours the same introns by their per-intron motif probability `P_motif`, *before* the species-level call is applied, so the motif-strong introns the call suppresses stay visible. There are 8 introns above the 90% motif threshold and 13 more between 50% and 90% — but they are few, and sit at the ragged edge of the U2-type cloud rather than forming the distinct, well-separated population seen in _D. melanogaster_ or human. The adjudicator tests exactly this: whether the strong-motif count exceeds what the genome's own U2-type background would produce by chance. Here it does not, so the genome is marked `NOT_DETECTED` and the calls are suppressed (left panel: 0 U12-type). This is how `intronIC` avoids reporting a genome's background motif noise as spurious minor introns.
 
 ### Classification method
 
