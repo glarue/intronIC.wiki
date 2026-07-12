@@ -50,13 +50,27 @@ _D. melanogaster_ retains a small complement of genuine U12-type introns (here 2
 
 ### Species-level gate suppression
 
-A genome that has lost the minor spliceosome entirely still carries a few introns whose motifs happen to look U12-like — the irreducible motif-strong false positives that every genome has. The species-level adjudicator is what keeps these from being reported as minor introns. Its decision is clearest with _C. elegans_ (complete U12-type loss) viewed two ways:
+A genome that has lost the minor spliceosome entirely still carries a few introns whose motifs happen to look U12-like — the irreducible motif-strong false positives that every genome has. The species-level adjudicator is what keeps these from being reported as minor introns. The three panels below follow _C. elegans_ (complete U12-type loss) from raw motif scores, through the adjudicator's test, to the final call.
 
-| _C. elegans_ — adjudicated call | _C. elegans_ — raw motif score |
-|:---:|:---:|
-| <img src="images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png" width="400" /> | <img src="images/caenorhabditis_elegans.cds.example.plot.scatter_raw.iic.png" width="400" /> |
+**1. Raw motif scores (unadjudicated).** Each intron is coloured by its own motif probability `P_motif`, before any species-level decision (`.plot.scatter_raw.iic.png`, emitted only for `NOT_DETECTED` genomes). Eight introns score above the 90% motif threshold and 13 more between 50% and 90% — but they are few, and sit at the ragged edge of the U2-type cloud rather than forming the distinct, well-separated population seen in _D. melanogaster_ or human.
 
-The left panel is the standard scatter, coloured by the final call. The right panel (`.plot.scatter_raw.iic.png`, emitted only for `NOT_DETECTED` genomes) colours the same introns by their per-intron motif probability `P_motif`, *before* the species-level call is applied, so the motif-strong introns the call suppresses stay visible. There are 8 introns above the 90% motif threshold and 13 more between 50% and 90% — but they are few, and sit at the ragged edge of the U2-type cloud rather than forming the distinct, well-separated population seen in _D. melanogaster_ or human. The adjudicator tests exactly this: whether the strong-motif count exceeds what the genome's own U2-type background would produce by chance. Here it does not, so the genome is marked `NOT_DETECTED` and the calls are suppressed (left panel: 0 U12-type). This is how `intronIC` avoids reporting a genome's background motif noise as spurious minor introns.
+<p align="center">
+  <img src="images/caenorhabditis_elegans.cds.example.plot.scatter_raw.iic.png" width="480" />
+</p>
+
+**2. The adjudicator's test (tail model).** The adjudicator fits the genome's own U2-type background-margin tail (gray) and asks whether the strong calls (green) exceed what that tail predicts. Here they fall *on* the extrapolated tail, not above it — `z_excess = 0.58`, `p_gumbel = 0.6`: no more high-scoring introns than the genome's own background produces by chance.
+
+<p align="center">
+  <img src="images/caenorhabditis_elegans.cds.example.plot.tail_model.iic.png" width="760" />
+</p>
+
+**3. The final call (adjudicated).** Because the strong calls do not clear the background, the genome is marked `NOT_DETECTED` and the calls are suppressed — the standard scatter, coloured by the final call, shows 0 U12-type.
+
+<p align="center">
+  <img src="images/caenorhabditis_elegans.cds.example.plot.scatter.iic.png" width="480" />
+</p>
+
+This is how `intronIC` avoids reporting a genome's background motif noise as spurious minor introns.
 
 ### Classification method
 
