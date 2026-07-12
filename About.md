@@ -45,7 +45,7 @@ This avoids arbitrary score thresholds and provides probabilistic classification
 - Parent gene/transcript identifiers
 - Ordinal intron index within transcript
 - Intron phase (position relative to codon boundary)
-- Fractional position within transcript
+- Fractional position within the coding sequence
 - Terminal dinucleotides and motif sequences
 
 This information, which is otherwise non-trivial to acquire, enables downstream analyses of U12-type intron distribution, positional biases, and evolutionary patterns.

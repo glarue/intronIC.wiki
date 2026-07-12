@@ -161,7 +161,7 @@ performance:
 
 ## Note on legacy normalization / discount flags
 
-`intronIC` v3 scores the background-corrected raw motif log-odds directly, so the v2.5–v2.7 normalization, mode-separation, and continuous-discount flags are accepted but ignored (no-ops), retained only so older command lines still run. No normalizer setup is required for any genome size. See [Usage info](Usage-info#v3-note-removed-architecture-flags-are-no-ops) for the full list of no-op flags.
+`intronIC` v3 scores the background-corrected raw motif log-odds directly, so the v2.5–v2.7 normalization-era flags are accepted but ignored (no-ops), retained only so older command lines still run. No normalizer setup is required for any genome size. See [Usage info](Usage-info#v3-note-removed-architecture-flags-are-no-ops) for the full list of no-op flags.
 
 ## Parallel processing
 

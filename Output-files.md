@@ -10,7 +10,7 @@ For many use-cases, the most important files will be:
 
 * [`bed.iic`](#bediic) - BED file of intron coordinates, with the adjudicated calling score (`adjusted_score`, 0–100) in the 5th column
 
-* [`meta.iic`](#metaiic) - metadata file with intron info such as parent transcript/gene, ordinal index, phase, fractional position along the transcript, etc.
+* [`meta.iic`](#metaiic) - metadata file with intron info such as parent transcript/gene, ordinal index, phase, CDS-relative position, etc.
 
 * [`introns.iic`](#intronsiic) - full intron sequences, with the (first-pass) SVM score in the 2nd column
 
@@ -71,7 +71,7 @@ A human-readable run log (`<name>.iic.log`) of the information generated during 
 Additional metadata for each intron (ordered by increasing U12-type score):
 
 ```
-HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTCCTTAATT...AATAC|TCC	CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCAATAC	-12	50719	ENST00000614285	ENSG00000141837	1	47	0.035	2	u12	cds	corrected
+HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTCCTTAATT...AATAC|TCC	CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCAATAC	-12	50719	ENST00000614285	ENSG00000141837	1	47	0.039	2	u12	cds	corrected
 ```
 
 1. label
@@ -85,7 +85,7 @@ HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT
 9. parent gene
 10. ordinal position in transcript
 11. total introns in transcript
-12. `frac_pos`: fractional position of the intron along the mature transcript, in [0, 1] (e.g. `0.035` for an intron near the 5′ end, `0.5` at the midpoint)
+12. `frac_pos`: CDS-relative position = (CDS length upstream of the intron) / (total CDS length), in [0, 1] (e.g. `0.039` for an intron near the 5′ end of the coding sequence, `0.5` at the midpoint). Exon-only (UTR) introns have no CDS position and are `NA`
 13. phase (0, between codons; 1, after the first base of a codon; 2, after the second base of a codon)
 14. `type_id`: binary classification (`u12` or `u2`), synced from `score_info.iic` (the authoritative call). A `u12` label may include introns with probabilities well below the high-confidence threshold; filter on `rel_score > 0` for high-confidence calls only
 15. genomic feature used to define the intron (e.g. `cds`, `exon`)
@@ -197,7 +197,7 @@ The species-agnostic, Platt-calibrated probability that an intron's **motif** is
 
 ### `adjusted_score` (0–100) — the calling scale
 
-`adjusted_score = 100·P_adj`, where `P_adj = q·P_motif` and `q ∈ {0,1}` is the binary effective gate (`q = 0` only when the genome's `motif_category` is `NOT_DETECTED`, else `q = 1`). So in any non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. The call is `adjusted_score ≥ 50` ⟺ `u12`. (This is the **adjudicated** calling scale, **not** the v2.7 discount penalty; the continuous discount was removed in v3.)
+`adjusted_score = 100·P_adj`, where `P_adj = q·P_motif` and `q ∈ {0,1}` is the binary effective gate (`q = 0` only when the genome's `motif_category` is `NOT_DETECTED`, else `q = 1`). So in any non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. The call is `adjusted_score ≥ 50` ⟺ `u12`. This is the **adjudicated** calling scale.
 
 ### `rel_score`
 

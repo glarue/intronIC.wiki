@@ -162,7 +162,7 @@ intronIC -g Homo_sapiens.Chr19.Ensembl_91.fa.gz -a Homo_sapiens.Chr19.Ensembl_91
 The various output files contain different information about each intron; information can be cross-referenced by using the intron label (usually the first column of the file). An intron is classified **U12-type** when its `type_id` is `u12` (equivalently, when its adjusted score is ≥ 50). The `rel_score` column (2nd column), centered on the 90% high-confidence threshold, marks the high-confidence U12-type subset when `> 0` (see [Output files](Output-files#rel_score) for the full definition). For example, here is a U12-type AT-AC intron from the `meta.iic` file (16 tab-delimited columns: `name`, `rel_score`, `dnts`, `motif_schematic`, `bp_context`, `bp_offset`, `length`, `parent`, `grandparent`, `index`, `family_size`, `frac_pos`, `phase`, `type_id`, `feature`, `attributes`):
 
 ```
-HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTCCTTAATT...AATAC|TCC	CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCAATAC	-12	50719	ENST00000614285	ENSG00000141837	1	47	0.035	2	u12	cds	corrected
+HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT...TTTTCCTTAATT/TTTTCCTTAATT...AATAC|TCC	CACCTCCAACACCCTTCTTTTCTTTGAACAAGAT[TTTTCCTTAATT]CCCAATAC	-12	50719	ENST00000614285	ENSG00000141837	1	47	0.039	2	u12	cds	corrected
 ```
 
 To retrieve all U12-type introns from this file, filter on the `type_id` column (14th column), e.g.

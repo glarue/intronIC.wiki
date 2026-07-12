@@ -167,7 +167,7 @@ scoring:
 
 ## Stage 3: Classification — the raw-feature SVM ensemble
 
-**v3 has no normalization stage.** Earlier versions (v2.3–v2.7) fit a per-species robust z-scaler, and at v2.6–v2.7 a mode-separation re-z-scoring, before classification. That entire z-normalization layer was **removed in v3** after the eval-corpus work showed per-species z-normalization *hurts* cross-species discrimination: it manufactures false positives in U12-absent species ("z-inflation"). The classifier now operates directly on the **background-corrected raw motif log-odds**.
+**v3 has no normalization stage.** Earlier versions (v2.3–v2.7) fit a per-species z-scaler before classification. That entire z-normalization layer was **removed in v3** after the eval-corpus work showed per-species z-normalization *hurts* cross-species discrimination: it manufactures false positives in U12-absent species ("z-inflation"). The classifier now operates directly on the **background-corrected raw motif log-odds**.
 
 Every intron is scored by a **single** calibrated RBF SVM ensemble (`pmotif_adjudicated`, `model_id = pmotif_adjudicated_v23corpus_C200_g0.001`). The per-intron **ensemble margin** (the SVC `decision_function`, also called the decision distance; all three names denote the same signed distance from the hyperplane, used throughout as *ensemble margin*) is mapped through a frozen **Platt** calibration to **`P_motif`**:
 
@@ -215,7 +215,7 @@ The raw `SVC` outputs the ensemble margins defined above; two calibrations are d
 
 ### Ensemble
 
-The bundle is a **single** RBF SVM ensemble of **42 sub-models / 210 sub-estimators**. Each sub-model sees all U12-type references but a different random subsample of the U2-type references (bagging); the final per-intron probability is the mean across sub-models, and `ensemble_sigma` (their standard deviation) quantifies model agreement. (For historical context, v2.6–v2.7 shipped **two** ensembles (a first-pass cluster-aware pass and a second-pass mode-separation pass, up to 126 models each), which v3 collapses to this one raw-feature ensemble.)
+The bundle is a **single** RBF SVM ensemble of **42 sub-models / 210 sub-estimators**. Each sub-model sees all U12-type references but a different random subsample of the U2-type references (bagging); the final per-intron probability is the mean across sub-models, and `ensemble_sigma` (their standard deviation) quantifies model agreement.
 
 ---
 
@@ -319,7 +319,7 @@ The contrast is clear when a bearer and a loss genome are placed side by side. I
 The per-intron **call** combines the two adjudicator outputs:
 
 - **`type_id = u12`** iff **`P_motif ≥ 0.5` (equivalently `adjusted_score ≥ 50`) AND `motif_category ≠ NOT_DETECTED`**; otherwise `u2`.
-- **`adjusted_score = 100·P_adj`**, where `P_adj = q·P_motif` and `q ∈ {0,1}` is a binary effective gate that is 0 **only** when `motif_category == NOT_DETECTED` (else 1). So in a non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; a `NOT_DETECTED` genome has all calls zeroed. **`adjusted_score` is the adjudicated 0–100 calling scale — it is *not* a discount penalty** (the v2.7 continuous discount was removed).
+- **`adjusted_score = 100·P_adj`**, where `P_adj = q·P_motif` and `q ∈ {0,1}` is a binary effective gate that is 0 **only** when `motif_category == NOT_DETECTED` (else 1). So in a non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; a `NOT_DETECTED` genome has all calls zeroed. **`adjusted_score` is the adjudicated 0–100 calling scale.**
 - **`rel_score = adjusted_score − 90`** (range ≈ [−90, +10]): signed and centered on the 90% high-confidence threshold. `rel_score > 0` ⇔ `adjusted_score > 90` ⇔ `P_motif > 0.9` = **high-confidence U12-type**. `rel_score < 0` means "below the 90% threshold", **not** "anti-U12-type".
 
 The `q`, `P_adj`, `P_adj_lo`, `P_adj_hi` columns in `score_info.iic` are **legacy** remnants of the superseded `q·P_motif` posterior chain, retained only for backward compatibility; new consumers should read **`P_motif` + `motif_category`**. See [Output files](Output-files#score_infoiic) for the full column semantics.
@@ -365,7 +365,7 @@ Loads all intron sequences into memory at extraction time. Used internally by `-
 
 ### Reference benchmark
 
-Approximate timing on commodity hardware (single workstation, NVMe SSD), `-p 5 --streaming`. Peak RSS is data-bound (dominated by intron/sequence data, not the model) and roughly version-independent; the wall times are v2.7-era figures — v3's single raw-feature ensemble is typically **faster** than the v2.6–v2.7 two-pass bundles:
+Approximate timing on commodity hardware (single workstation, NVMe SSD), `-p 5 --streaming`. Peak RSS is data-bound (dominated by intron/sequence data, not the model) and roughly version-independent; the wall times are v2.7-era figures — v3's single raw-feature ensemble is typically **faster** than earlier (v2.6–v2.7) bundles:
 
 | Species | Genome / annotation | Scored introns | Wall time | Peak RSS |
 | --- | --- | --- | --- | --- |

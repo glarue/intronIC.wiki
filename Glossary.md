@@ -155,7 +155,7 @@ The 0–100 calling scale, `adjusted_score = 100·P_adj`. In any non-`NOT_DETECT
 The number of introns in the intron's parent transcript (the `(N)` in an intron label). Zero-length annotation artifacts are excluded from this count.
 
 ### frac_pos
-The intron's fractional position along the gene, computed on the mature spliced transcript and reported as a percentage of coding length (e.g. 50.0 for an intron interrupting the coding sequence at its midpoint).
+The intron's CDS-relative position: (CDS length upstream of the intron) / (total CDS length), in [0, 1] (e.g. 0.5 for an intron at the midpoint of the coding sequence). Normalizing by the CDS rather than the full mature transcript avoids a 3′UTR-length bias that otherwise pushes introns toward the 5′ end. Exon-only (UTR) introns have no CDS position and are reported as `NA`.
 
 ### high-confidence (HC)
 A call with `rel_score > 0`, equivalently `P_motif > 0.9` in a non-`NOT_DETECTED` genome — the strong-motif subset of U12-type calls. A `u12` `type_id` alone may include intermediate-confidence calls; filter on `rel_score > 0` for the HC subset.
