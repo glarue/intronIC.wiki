@@ -38,6 +38,28 @@ This page provides a detailed technical description of `intronIC`'s algorithm, d
 
 ---
 
+## Relationship to the published method (v1)
+
+The stages below describe intronIC v3. For readers familiar with the original method (Moyer et al. [2020](#references)), this section consolidates what changed and why; the mechanics are detailed in the linked sections.
+
+v3 retains the PWM motif scoring of v1 (5′SS, branch-point, and 3′SS log-odds) but replaces the **per-species z-normalization** that v1 used to make scores comparable across genomes. That normalization assumed every genome shared the human reference geometry — a real U12-type mode at a fixed location and a bounded U2-type background — and failed in two ways when that assumption did not hold. The two are the same effect seen from opposite ends:
+
+- **Divergent bearers were under-called.** Where a species' U12-type population sits far from the human calibration (e.g. *Amborella*, *Oryza*), rescaling placed genuine U12-type introns below the decision boundary, so real introns were missed. v3's species-agnostic `P_motif` [no longer under-calls these](#cross-species-performance).
+- **Loss genomes accrued false positives.** In genomes lacking the minor spliceosome, per-species rescaling pushes the top of the U2-type distribution into U12-type score territory ("z-inflation"), producing false positives where no U12-type population exists. [Leave-clade-out AUC](#evaluation) is **0.916** (raw features) versus **0.786** (z-normalized), with essentially the entire difference on this loss-species false-positive class.
+
+| | v1 (Moyer 2020) | v3 (current) |
+|---|---|---|
+| Features | 3 motif scores | [6 raw features → 9 with interaction terms](#feature-space) |
+| Classifier | one human-trained SVM | [42-model RBF-SVM ensemble](#ensemble), 97 species / 14 clades |
+| Background correction | none | [per-species U2-type subtraction](#species-specific-background-correction) |
+| Cross-species comparability | per-species z-normalization | species-agnostic [`P_motif`](Glossary#p_motif) |
+| Per-species logic | folded into normalization | [output-level adjudicator](#species-adjudicator) |
+| Final call | threshold on the score | `P_motif ≥ 0.5` and `motif_category ≠ NOT_DETECTED` |
+
+The three motif PWMs are largely shared between v1 and v3, with two motif-layer changes introduced during the v2 series: the branch-point PWM was rebuilt from CoLa-seq empirical branch points ([Zeng et al. 2022](#references)), and per-species background correction was added. The substantive changes are at the feature, classifier, and adjudication layers described below.
+
+---
+
 ## Stage 1: Intron Extraction
 
 ### Coordinate Inference
