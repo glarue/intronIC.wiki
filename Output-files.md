@@ -2,7 +2,9 @@
 
 `intronIC` will automatically generate a set of output files. A brief description of the contents of each file follows (numbered lists represent the columns within each file).
 
-**Note:** The `meta.iic` and `score_info.iic` files include column headers by default. Use `--no-headers` to omit headers if needed for compatibility with legacy pipelines.
+**Note:** The `meta.iic` and `score_info.iic` files include column headers by default. Use `--no-headers` to omit headers if needed for compatibility with legacy pipelines. All `.iic` data tables are tab-delimited.
+
+**Intron label format:** the intron `name`/label (first column of most files) has the form `{SpAbbr}-{gene}@{transcript}_{index}({family_size}){tags}` — e.g. `HomSap-ENSG00000141837@ENST00000614285_1(47)`. `HomSap` is a 3+3-character species abbreviation (first three letters of genus + species); the gene and transcript IDs come from the annotation; `_1` is the intron's ordinal within the transcript; `(47)` is the number of introns in that transcript. Optional trailing `;[…]` tags encode special conditions (for example `[c:-1]`, a corrected boundary).
 
 For many use-cases, the most important files will be:
 
@@ -24,6 +26,13 @@ ENST00000359596:intron_38433875_38440744	ENST00000355481:intron_38433875_3844074
 
 1. scored intron key (`<transcript>:intron_<start>_<stop>`)
 2. duplicate intron key sharing those coordinates
+
+#### `overlap_map.iic`
+
+A mapping table in the same two-column format as `dupe_map.iic` (no header), pairing each scored intron key with an overlapping intron key that was excluded in its favour — one row per excluded member. Written only when overlapping introns are found (normally absent).
+
+1. representative (retained) intron key
+2. excluded overlapping intron key
 
 #### `introns.iic`
 
@@ -77,8 +86,8 @@ HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT
 1. label
 2. `rel_score`: signed, centered on the 90% high-confidence threshold, range ≈ [−90, +10]; `> 0` marks a high-confidence U12-type call. `rel_score < 0` means "below the 90% threshold", **not** "U2-type". Synced from `score_info.iic`
 3. terminal dinucleotides (e.g. `GT-AG`, `AT-AC`)
-4. motif string (5', U12/U2 BPS, 3')
-5. BPS location in context of 3' end
+4. `motif_schematic`: motif string (5′, U12/U2 BPS, 3′)
+5. `bp_context`: BPS location in the context of the 3′ end
 6. bp_offset: branch point adenosine position relative to 3'SS (e.g. -13)
 7. length (bp)
 8. parent transcript
@@ -163,7 +172,7 @@ Per-species aggregate summary written alongside each output (26 keys, all always
 | `u12_boundaries` | Terminal-dinucleotide tally over U12-type calls (top-20). `AT-AC` = the diagnostic minor subtype |
 | `u2_boundaries` | Same over U2-type calls |
 | `high_confidence_u12_boundaries` | Dinucleotide tally over the HC U12-type subset |
-| `high_confidence_u12_by_feature` | HC U12-type split by `cds`/`exon` |
+| `high_confidence_u12_by_feature` | HC U12-type split by `cds`/`exon` (sums to `high_confidence_u12`) |
 | `motif_category` | Species gate (`DETECTED`/`INCONCLUSIVE`/`NOT_DETECTED`/`UNASSESSABLE`) |
 | `z_excess` | Primary population statistic (`null` if the U2-type tail can't be fit) |
 | `cs_p95` | Call strength (95th pct of the call margins) |
@@ -177,7 +186,22 @@ Totals nest: `total_introns_generated ⊋ total_introns ⊋ total_scored`; `u12_
 
 ### `tail_model.iic.json`
 
-A per-species adjudicator sidecar (emitted by the `pmotif_adjudicated` bundle) holding the fitted U2-tail model and the numbers behind `motif_category`. Always-present keys include `params_version`, `platt_a`/`platt_c`, `call_threshold` (0.90), `u2_threshold` (0.50), `n_u2`, `n_call`, `z_excess`, `cs_p95`, `p_gumbel_p95`, `motif_category`, `call_margins` (the per-call ensemble margins), and `assessable`/`reason`. When the genome has ≥ 200 U2-type introns it also carries the fitted [EVT](Glossary) tail (`med`, `mad`, `q90`, `lam`, `exp_max`, plus a pre-binned U2-type histogram). This sidecar drives the per-species **tail-model diagnostic plot** (`.plot.tail_model.iic.png`), which shows the U2-type background margins, the fitted U2-type tail extrapolated into the call region, and the U12-type calls that escape it.
+A per-species adjudicator sidecar (emitted by the `pmotif_adjudicated` bundle) holding the fitted U2-tail model and the numbers behind `motif_category`. Always-present keys include `params_version`, `platt_a`/`platt_c`, `call_threshold` (0.90), `u2_threshold` (0.50), `n_u2`, `n_call`, `z_excess`, `cs_p95`, `p_gumbel_p95`, `motif_category`, `call_margins` (the per-call ensemble margins), `assessable`/`reason`, and the EVT tail-selection parameters `evt_tail_pct` (90.0) and `evt_tail_frac` (0.10). When the genome has ≥ 200 U2-type introns it also carries the fitted [EVT](Glossary) tail (`med`, `mad`, `q90`, `lam`, `exp_max`, `q_tail`, plus a pre-binned U2-type histogram). This sidecar drives the per-species **tail-model diagnostic plot** (`.plot.tail_model.iic.png`), which shows the U2-type background margins, the fitted U2-type tail extrapolated into the call region, and the U12-type calls that escape it.
+
+### Plot files (`.plot.*.iic.png`)
+
+`intronIC` renders a set of per-species diagnostic plots (PNG) in background-corrected raw-motif-log-odds space. Two are always produced; the rest are conditional.
+
+| File | Emitted | Contents |
+|---|---|---|
+| `.plot.hex.iic.png` | always | Density hexbin of the intron cloud in 5′SS-raw × BPS-raw space |
+| `.plot.scatter.iic.png` | always | U12-type confidence-tier scatter over the U2-type background (5′SS × BPS), with marginal distributions |
+| `.plot.scatter3d.iic.png` | when 3′SS scores are present | Two-view 3-D scatter of the 5′SS × BPS × 3′SS motif axes |
+| `.plot.score_histogram.iic.png` | when calling scores exist | Log-y histogram of the calling score (`adjusted_score`) with the 90% threshold line |
+| `.plot.tail_model.iic.png` | when the `tail_model.iic.json` sidecar and a U2-type population exist | Adjudicator diagnostic (see [`tail_model.iic.json`](#tail_modeliicjson)): U2-type background margins, the fitted tail extrapolated into the call region, and the U12-type calls |
+| `.plot.scatter_raw.iic.png` | only when `motif_category == NOT_DETECTED` | Companion scatter for suppressed genomes: introns coloured by per-intron `100·P_motif` (pre-adjudication), so motif-strong introns hidden by the `NOT_DETECTED` call stay visible; the subtitle keeps the true call counts |
+
+(Plots suffixed `.AUC.iic.png`, `.ref_hex.iic.png`, `.plot.training_scatter.iic.png`, and `.plot.decision_surface.iic.png` are produced only when *training* a model, never by a classification run.)
 
 ---
 

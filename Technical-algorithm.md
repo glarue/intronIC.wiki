@@ -2,7 +2,7 @@
 
 This page provides a detailed technical description of `intronIC`'s algorithm, data flow, and machine learning architecture (current as of v3.0.0).
 
-> **Quick reference**: an end-to-end description of the scoring stages, the species-adjudicator gate logic, and parameter defaults lives in the repo at [`docs/scoring_pipeline.md`](https://github.com/glarue/intronIC/blob/main/docs/scoring_pipeline.md), with [`docs/raw_gated_scoring.md`](https://github.com/glarue/intronIC/blob/main/docs/raw_gated_scoring.md) (the raw-feature architecture) and [`docs/adjudicator_design.md`](https://github.com/glarue/intronIC/blob/main/docs/adjudicator_design.md) (the species adjudicator) as the authoritative references. Use them as a complement to the prose below.
+> **Quick reference**: this page is the authoritative prose description of the scoring stages, the species-adjudicator gate logic, and the parameter defaults. The exact values are defined in the code — the adjudicator parameters and gate logic in [`src/intronIC/scoring/species_adjudicator.py`](https://github.com/glarue/intronIC/blob/main/src/intronIC/scoring/species_adjudicator.py), also stamped in the bundled model's metadata — and the model-bundle layout is documented in [`docs/v3_bundle_schema.md`](https://github.com/glarue/intronIC/blob/main/docs/v3_bundle_schema.md).
 
 ## Pipeline Overview
 
@@ -258,6 +258,7 @@ The bundle carries version-pinned calibration constants (a gate change is a **re
 
 - **Platt** (margin → `P_motif`): `(a, c) = (2.796, −1.178)` (the frozen sigmoid fit described in Stage 3).
 - **Adjudicator** (`ADJUDICATOR_PARAMS_VERSION = zexcess_gap_pgumbel_cs_2026-07-03`): anchors `loss_ceiling_z = 2.60`, `bearer_floor_z = 5.50`; strength gate `p_gumbel_threshold = 0.01`, `cs_point_threshold = 5.0`, `cs_min_calls = 3` (the minimum number of calls needed to evaluate an upper-tail percentile); `min_u2 = 200` (the minimum U2-type introns needed to fit a per-genome EVT tail; below it a genome falls to `LOW_N` → `UNASSESSABLE`).
+- **EVT tail fit:** `min_evt_excesses = 20` — the minimum number of U2-type tail exceedances (introns above the 90th-percentile EVT threshold) needed to fit a genome's per-genome Gumbel tail. Below it the tail is treated as unfittable and the genome falls to `UNASSESSABLE`, distinct from the `LOW_N` (`< min_u2`) route to the same category.
 
 The ensemble uses **isotonic** regression for the `svm_score` probability (selected over sigmoid by log-loss). Training a fresh ensemble with `intronIC train --scoring-mode pmotif_adjudicated` emits a valid, runnable bundle, but the frozen Platt/adjudicator constants are ensemble-specific and would need re-fitting for a production-grade custom bundle.
 
@@ -298,6 +299,15 @@ else:                                               -> INCONCLUSIVE   # the gap 
 The two anchors are empirical, not tuned knobs. `loss_ceiling_z = 2.60` is the highest `z_excess` reached by any snRNA-confirmed U12-loss genome in the calibration panel (*Aspergillus coremiiformis*, which retains only u4atac/u6atac). `bearer_floor_z = 5.50` is a **trust** threshold rather than a separator: it was widened from an earlier 4.00 because the near-floor zone is genuinely mixed (the loss *Monocercomonoides* at `z_excess ≈ 4.24` sits adjacent to the bearer *Blyttiomyces* at `z_excess ≈ 4.54`), so the gap between the two anchors is treated as abstention territory rather than forced into a call.
 
 **Ordering matters:** the **strength gate is checked before the loss ceiling**, so a genome whose `z_excess` sits *below* 2.60 (count-wise loss territory) but which has a few genuinely strong calls is **rescued to `DETECTED`** — the divergent-bearer recovery path (e.g. the oomycete *Achlya hypogyna*: `z_excess ≈ 2.13` but `cs_p95 ≈ 7.3` → `DETECTED`, snRNA-corroborated).
+
+### Anchor calibration
+
+The two `z_excess` anchors are frozen from a supervised panel assembled at calibration time: a cross-clade set of minor-spliceosome-confirmed genomes, augmented with 68 freshly-run divergent bearers from the lineages that pin the bearer floor (early-diverging fungi, oomycetes, and basal metazoans). Each panel genome's bearer/loss status is fixed by a minor-snRNA search, never by the motif classifier:
+
+- A minor snRNA counts as **present** when its best `cmsearch`/Infernal hit clears an inclusion threshold of E ≤ 0.01.
+- A genome is scored a **bearer** when at least three of the four minor snRNAs (U11, U12, U4atac, U6atac) are present. This "3-of-4" rule is deliberately *defining-aware*: a genome that has lost the minor spliceosome retains at most two of the four, so reaching three necessarily requires one of the defining snRNAs — without forcing the U11+U12 pair specifically, which would wrongly reject lineages (for example some gut fungi) whose U11 is too divergent to detect. `loss_ceiling_z = 2.60` is then the highest `z_excess` reached by any confirmed loss in this panel (*Aspergillus coremiiformis*, which retains only U4atac/U6atac — 2 of 4).
+
+Because minor-snRNA detectability is itself clade-conditional — U12 and U6atac are robustly detectable across clades, while U11 and U4atac are less reliable in some lineages — snRNA absence is only informative for the snRNAs that are dependable in a given clade. This is a calibration-time and downstream-corroboration consideration; the runtime classifier itself remains motif-only.
 
 ### The strength gate
 
