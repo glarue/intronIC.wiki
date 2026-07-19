@@ -248,9 +248,9 @@ The v3 default bundle (`default_pretrained.model.pkl`) is the `pmotif_adjudicate
 ### Training corpus
 
 - **41,333 introns**: **10,003 U12-type positives** + **31,330 U2-type and hard-negative records** (a [hard negative](Glossary#hard-negative) is a U2-type intron whose motif closely mimics a U12-type site, so it sits near the decision boundary and sharpens it), drawn from **97 species across 14 broad evolutionary clades** (vertebrates, arthropods, nematodes, monocots, eudicots, fungi, basal animals, protists, and others), with a further **5 species held out for evaluation** (790 positives).
-- Per-intron labels are assigned by **comparative genomic analysis** (Intron Position Analysis / orthology across species): each intron's classification is supported by orthology evidence from multiple species, rather than a single reference annotation.
+- Per-intron labels are assigned by **comparative genomic analysis** (orthology across species): each intron's classification is supported by orthology evidence from multiple species, rather than a single reference annotation.
 - The corpus ships as sequences at `u{12,2}_reference_multispecies.introns.iic.gz` (full intron sequences with 50 bp flanks per side); the legacy human-anchored v2.3 references remain bundled as `u{12,2}_reference_human.introns.iic.gz`. See [Training data and PWMs](Training-data-and-PWMs).
-- **PWMs are unchanged from v2.3**: the 5′/3′SS PWMs from a ~580-intron human + IPA-conserved gold standard, and the 12 bp BPS PWMs from CoLa-seq empirical branch-point positions ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)). The v3 effort happened entirely at the SVM/adjudicator layer.
+- **PWMs are unchanged from v2.3**: the 5′/3′SS PWMs from a ~580-intron human + comparative-genomics-conserved gold standard, and the 12 bp BPS PWMs from CoLa-seq empirical branch-point positions ([Zeng et al. 2022](https://doi.org/10.1016/j.molcel.2022.11.004)). The v3 effort happened entirely at the SVM/adjudicator layer.
 
 ### Frozen calibration constants
 

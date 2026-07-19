@@ -184,20 +184,16 @@ The regularized blend used in background correction: an empirical species compos
 A clade is a monophyletic group of species; the training corpus spans 14 of them. **Leave-clade-out** validation holds an entire clade out of training and evaluates on it, testing genuine cross-lineage generalization (rather than leaking near-relatives between train and test). `intronIC` reports leave-clade-out AUC, ECE, and adjudicator cross-error rates.
 
 ### comparative genomics labeling
-Assigning training-set U12-type/U2-type labels from cross-species evidence (orthology and intron-position conservation) rather than from any single genome — the [IPA](#ipa-intron-position-analysis--orthology-labeling) approach ([Larue & Roy 2023](#references)). It provides labels robust to single-species motif noise.
+Assigning training-set U12-type/U2-type labels from cross-species evidence — aligning orthologous genes across species and using conserved intron positions and motifs to assign a confident U12-type or U2-type label — rather than from any single genome ([Larue & Roy 2023](#references)). It is the label source for the v3 corpus (inclusion required ≥3 species per ortholog group across ≥2 phyla) and yields labels robust to single-species motif noise.
 
 ### ECE (expected calibration error)
 The average gap between predicted probability and observed frequency, measuring how well-calibrated `P_motif` is. The frozen Platt fit achieves leave-clade-out ECE ≈ 7×10⁻⁴, i.e. a stated probability of 0.9 corresponds closely to a 90% empirical U12-type rate.
-
-### IPA
-**Intron-position analysis (IPA) / orthology labeling.**
-The comparative-genomic method used to label training introns: aligning orthologous genes across species and using conserved intron positions and motifs to assign a confident U12-type or U2-type label ([Larue & Roy 2023](#references)). It is the label source for the v3 corpus (inclusion required ≥3 species per ortholog group across ≥2 phyla).
 
 ### singleton-decay filter
 A corpus cleaning step that drops U12-type records supported in only a single lineage and showing motif decay, likely lineage-specific U12→U2 conversion events rather than conserved minor introns (37 records dropped in the May 2026 build). It removes probable label noise before training.
 
 ### training corpus
-The v3 training pool the bundled model was fit on: **41,333 introns = 10,003 U12-type + 31,330 U2-type**, drawn from **97 species across 14 clades** (post-singleton-decay filter), with labels assigned by comparative genomics / [IPA](#ipa-intron-position-analysis--orthology-labeling). A further **5 species (790 U12-type positives)** are held out for evaluation, on which the model reaches F1 = 1.000 and Brier ≈ 4×10⁻⁶. See [Training-data-and-PWMs](Training-data-and-PWMs).
+The v3 training pool the bundled model was fit on: **41,333 introns = 10,003 U12-type + 31,330 U2-type**, drawn from **97 species across 14 clades** (post-singleton-decay filter), with labels assigned by [comparative genomics labeling](#comparative-genomics-labeling). A further **5 species (790 U12-type positives)** are held out for evaluation, on which the model reaches F1 = 1.000 and Brier ≈ 4×10⁻⁶. See [Training-data-and-PWMs](Training-data-and-PWMs).
 
 ## References
 
