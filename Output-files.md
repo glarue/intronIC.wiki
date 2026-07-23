@@ -151,7 +151,7 @@ Columns marked **[S]** are per-species constants (identical on every row); all o
 
 ### `metrics.iic.json`
 
-Per-species aggregate summary written alongside each output (26 keys, all always present; adjudicator statistics become JSON `null` when the genome's U2-type tail can't be referenced):
+Per-species aggregate summary written alongside each output (27 keys, all always present; adjudicator statistics become JSON `null` when the genome's U2-type tail can't be referenced):
 
 | Field | Meaning |
 |---|---|
@@ -181,8 +181,22 @@ Per-species aggregate summary written alongside each output (26 keys, all always
 | `motif_called_u12` | **Ungated** count (`P_motif ≥ 0.5` ignoring `motif_category`); equals `u12_count` unless `NOT_DETECTED` |
 | `feature_type` | Extraction features: `cds` / `exon` / `both` |
 | `confident_u12_motif` | `high_confidence_u12` iff `DETECTED`, else 0 (the "safe to headline" HC count) |
+| `substrate_quality` | **Report-only** per-genome intron-substrate QC + confidence (nested object, 6 fields below); `null` if the U2-type background is too small to assess |
 
 Totals nest: `total_introns_generated ⊋ total_introns ⊋ total_scored`; `u12_count + u2_count == total_scored`; `high_confidence_u12 ⊆ u12_count`.
+
+The **`substrate_quality`** object is a report-only confidence/QC layer — it annotates a genome and flags annotation problems, but never changes a U12/U2 call. Read it together with `motif_category` and the snRNA evidence: a low signal from a *polluted annotation* (a real bearer whose gene models carry junk introns) is a different thing from a *degenerate* splicing signal (a divergent, snRNA-absent genome).
+
+| Field | Meaning |
+|---|---|
+| `canonical_terminus_fraction` | Fraction of classified introns with a canonical terminus (GT-AG / GC-AG / AT-AC). Real bearers exceed 0.90 in ~99.8% of cases across every clade, so a value **below ~0.85 indicates annotation pollution** (junk gene models), not biology |
+| `annotation_quality` | `clean` (≥0.92) / `suspect` (0.85–0.92) / `poor` (<0.85) / `unassessed` — categorical of the above |
+| `background_structure_ic` | Composition-relative, structure-weighted information content (bits) of the U2-type background splice logos. Low values mean the genome's splicing signal is poorly defined |
+| `splicing_signal` | `well_defined` / `degenerate` (`degenerate` when `background_structure_ic` falls below the corpus-calibrated floor) |
+| `population_confidence` | Combined per-genome label: `coherent` / `low_signal` / `terminus_smear` / `low_signal+smear` / `unassessed` |
+| `substrate_confidence` | A **soft** 0–1 confidence multiplier from annotation quality (1.0 for a clean annotation, falling toward 0 as the canonical-terminus fraction drops). A downstream consumer *may* use it to down-weight a motif-only detection; it is never a hard gate |
+
+Typical reads: `annotation_quality` = `poor`/`suspect` on a confirmed bearer flags the **assembly/annotation** for review (e.g. polyploid or repeat-rich genomes with over-predicted gene models), not the biology; `splicing_signal` = `degenerate` on an snRNA-absent genome marks the divergent / ambiguous detections (e.g. dinoflagellates). An all-`unassessed` block just means the genome had too small a U2-type background to assess.
 
 ### `tail_model.iic.json`
 
