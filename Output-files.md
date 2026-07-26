@@ -102,7 +102,7 @@ HomSap-ENSG00000141837@ENST00000614285_1(47);[c:-1]	10.0000	AT-AC	GCC|ATATCCTTTT
 
 #### `score_info.iic`
 
-The authoritative per-intron feature + call matrix: **38 tab-separated columns** with a header row (omit with `--no-headers`). It contains **only scored introns** (omitted introns appear in `meta.iic`/`bed.iic`/`introns.iic`, not here; join on the `name` column). Rows are written in two stages: the base writer emits columns 1–26, then the species adjudicator re-reads the file, **appends** columns 27–38, and **overwrites** `rel_score` (col 2) and `adjusted_score` (col 25). Two missing-value sentinels are used: base columns write `NA`; the appended adjudicator columns write lowercase `nan`.
+The authoritative per-intron feature + call matrix: **35 tab-separated columns** with a header row (omit with `--no-headers`). It contains **only scored introns** (omitted introns appear in `meta.iic`/`bed.iic`/`introns.iic`, not here; join on the `name` column). Rows are written in two stages: the base writer emits columns 1–26, then the species adjudicator re-reads the file, **appends** columns 27–35, and **overwrites** `rel_score` (col 2) and `adjusted_score` (col 25). Two missing-value sentinels are used: base columns write `NA`; the appended adjudicator columns write lowercase `nan`.
 
 Columns marked **[S]** are per-species constants (identical on every row); all others are per-intron.
 
@@ -132,7 +132,7 @@ Columns marked **[S]** are per-species constants (identical on every row); all o
 | 22 | `min_fit_bp_3` | `min(fit_u12_bp, fit_u12_3')` (robust conjunctive fit) |
 | 23 | `ppt_longest_run` | longest pyrimidine run in the PPT window |
 | 24 | `ppt_t_weighted` | T-weighted PPT score |
-| 25 | `adjusted_score` | *(adjudicator-overwritten)* `= 100·P_adj`; the 0–100 calling scale |
+| 25 | `adjusted_score` | *(adjudicator-overwritten)* `= 100·q_eff·P_motif` (`q_eff` = 0 iff `NOT_DETECTED`); the 0–100 calling scale |
 | 26 | `ensemble_sigma` | SD of per-intron probability across the 42 ensemble models (uncertainty) |
 | 27 | **`P_motif`** | **authoritative motif probability** `σ(2.796·margin − 1.178)` on the [ensemble margin](Glossary#ensemble-margin); species-agnostic, Platt-calibrated |
 | 28 | [`z_excess`](Glossary#z_excess) **[S]** | primary species statistic: Poisson significance of the strong-call *count* vs the genome's own U2-type tail |
@@ -141,13 +141,16 @@ Columns marked **[S]** are per-species constants (identical on every row); all o
 | 31 | `cs_p95_lo` **[S]** | bootstrap CI lower bound of `cs_p95` (annotation, not a gate) |
 | 32 | `cs_p95_hi` **[S]** | bootstrap CI upper bound of `cs_p95` (annotation) |
 | 33 | **[`motif_category`](Glossary#motif_category)** **[S]** | **authoritative species gate**: `DETECTED` / `INCONCLUSIVE` / `NOT_DETECTED` / `UNASSESSABLE` |
-| 34 | `q` **[S]** | *(legacy)* back-compat gate ∈ {0,1}: 0 iff `NOT_DETECTED` |
-| 35 | `P_adj` | *(legacy)* `= q·P_motif`; still feeds `adjusted_score`/`rel_score`/`type_id` |
-| 36 | `P_adj_lo` | *(legacy)* CI collapsed to a point |
-| 37 | `P_adj_hi` | *(legacy)* `== P_adj` |
-| 38 | **`type_id`** | **resolved call** `u12`/`u2` (never `NA`) |
+| 34 | **`bg_fdr`** | **report-only** background FDR of each *call* against this genome's own U2 tail (see below); `nan` for non-calls. Gates nothing |
+| 35 | **`type_id`** | **resolved call** `u12`/`u2` (never `NA`) |
 
-**Reading the call:** key off **`P_motif` (27) + `motif_category` (33) + `type_id` (38)**. `type_id = u12` iff `P_motif ≥ 0.5` **and** `motif_category ≠ NOT_DETECTED`. Columns 34–37 (`q`, `P_adj`, `P_adj_lo/hi`) are **legacy**: `q` is degenerate 0/1 and the `P_adj` CI has collapsed to a point (species uncertainty now lives in `motif_category`, not a per-intron CI). But `adjusted_score`/`rel_score`/`type_id` are still *derived from* `P_adj`, so the chain remains load-bearing. `svm_score` (3) is a **different** calibration than `P_motif` and is **not** the call; don't threshold it.
+**Reading the call:** key off **`P_motif` (27) + `motif_category` (33) + `type_id` (35)**. `type_id = u12` iff `P_motif ≥ 0.5` **and** `motif_category ≠ NOT_DETECTED`. `svm_score` (3) is a **different** calibration than `P_motif` and is **not** the call; don't threshold it.
+
+The columns `q`, `P_adj`, `P_adj_lo` and `P_adj_hi` were **removed** in the 2026-07 schema (38 → 35 columns). All four were deterministic functions of `P_motif` + `motif_category`: `q` was a per-species constant, and `P_adj_lo`/`P_adj_hi` were bit-identical to `P_adj`. `adjusted_score` is now computed directly as `100·q_eff·P_motif`.
+
+**`bg_fdr` (col 34) — report-only background surprisal.** For each strong call (`P_motif ≥ 0.90`), the fraction of the calls at least that strong which the genome's *own* U2 tail already accounts for. It is the per-intron decomposition of `z_excess`, computed from the same fitted tail, with a Benjamini-Hochberg step-up so it is monotone in call strength. Read `~1` as "indistinguishable from this genome's background" and `≪1` as "the background cannot account for it". It is `nan` for non-calls (those *are* the background — rank them with `P_motif`) and whenever the U2 tail cannot be referenced.
+
+`bg_fdr` is populated **even when the calling columns are zeroed**, which is its main use: it is the only column that distinguishes a `NOT_DETECTED` genome whose calls are uniformly background from one that holds a genuine outlier. In *Symbiodinium natans* all 109 strong calls sit at `bg_fdr = 1` (its best call is weaker than the maximum its own background is expected to produce), while *Phytophthora infestans* — also `NOT_DETECTED`, also fully zeroed — holds one call at `6.9e-3`. Neither `z_excess` nor `P_motif` separates those two: `P_motif` **saturates**, reading `1.0000` at the top of both. Within a `DETECTED` genome it identifies *which* calls carry the signal. It never contributes to any call.
 
 ### `metrics.iic.json`
 
@@ -235,7 +238,7 @@ The species-agnostic, Platt-calibrated probability that an intron's **motif** is
 
 ### `adjusted_score` (0–100) — the calling scale
 
-`adjusted_score = 100·P_adj`, where `P_adj = q·P_motif` and `q ∈ {0,1}` is the binary effective gate (`q = 0` only when the genome's `motif_category` is `NOT_DETECTED`, else `q = 1`). So in any non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. The call is `adjusted_score ≥ 50` ⟺ `u12`. This is the **adjudicated** calling scale.
+`adjusted_score = 100·q_eff·P_motif`, where `q_eff ∈ {0,1}` is the binary effective gate (`q = 0` only when the genome's `motif_category` is `NOT_DETECTED`, else `q = 1`). So in any non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. The call is `adjusted_score ≥ 50` ⟺ `u12`. This is the **adjudicated** calling scale.
 
 ### `rel_score`
 
@@ -251,7 +254,7 @@ Each motif region's raw score is a background-corrected log-odds ratio `log₂(P
 
 ### Finding U12-type introns
 
-The authoritative per-intron call is `type_id` (`score_info.iic` col 38, or `meta.iic` col 14). Filtering on `rel_score > 0` selects the **high-confidence** U12-type subset.
+The authoritative per-intron call is `type_id` (`score_info.iic` col 35, or `meta.iic` col 14). Filtering on `rel_score > 0` selects the **high-confidence** U12-type subset.
 
 ```bash
 # All U12-type calls, from meta.iic (col 14 = type_id)
