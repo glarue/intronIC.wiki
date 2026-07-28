@@ -292,11 +292,45 @@ if z_excess is not finite:                          -> UNASSESSABLE   # no per-g
 if z_excess >= bearer_floor_z (5.50):               -> DETECTED       # count gate: a clear U12-type population
 if n_calls >= 3 and (p_gumbel_p95 <= 0.01           # PRIMARY strength gate
                      or cs_p95 >= 5.0):              -> DETECTED       # CO-FALLBACK (null-free)
+if 0 < n_calls < 3 and min(bg_fdr) <= 3e-3:         -> INCONCLUSIVE   # LOW-K escape hatch (v3.1); see below
 if z_excess <= loss_ceiling_z (2.60):               -> NOT_DETECTED   # calls consistent with the U2-type background
 else:                                               -> INCONCLUSIVE   # the gap [2.60, 5.50): abstain, corroborate
 ```
 
 The two anchors are empirical, not tuned knobs. `loss_ceiling_z = 2.60` is the highest `z_excess` reached by any snRNA-confirmed U12-loss genome in the calibration panel (*Aspergillus coremiiformis*, which retains only u4atac/u6atac). `bearer_floor_z = 5.50` is a **trust** threshold rather than a separator: it was widened from an earlier 4.00 because the near-floor zone is genuinely mixed (the loss *Monocercomonoides* at `z_excess ≈ 4.24` sits adjacent to the bearer *Blyttiomyces* at `z_excess ≈ 4.54`), so the gap between the two anchors is treated as abstention territory rather than forced into a call.
+
+### The low-k escape hatch (v3.1)
+
+The strength gate is hard-gated on `n_calls >= 3`, deliberately: below that the `cs_p95` *is* the maximum,
+i.e. a single outlier, which is what the floor exists to refuse. But `z_excess` is **also** bounded below the
+loss ceiling at low call counts *by construction* — with one call, that call is the call-core, so no call
+exceeds it and `z_excess <= 0`; with two, `z_excess <= 1`. Both sit far under `loss_ceiling_z = 2.60`.
+
+The consequence was that a genome with one or two strong calls could not reach `DETECTED` by **any** path. It
+fell through to `NOT_DETECTED`, which zeroes `adjusted_score`, `rel_score` and `type_id` on every row. Such
+genomes were not adjudicated as losses — they were never adjudicated, and the evidence was discarded, including
+for genomes that carry a complete minor spliceosome.
+
+[`bg_fdr`](Output-files#score_infoiic) is the only statistic in the adjudicator that does not degenerate at one
+call: `cs_p95` needs a distribution of calls, whereas a per-intron q-value against the genome's own fitted
+U2-type tail needs only one. So when a genome has `0 < n_calls < 3` and its strongest call clears
+`min(bg_fdr) <= 3e-3`, the adjudicator now returns **`INCONCLUSIVE`** rather than `NOT_DETECTED`. Its scores and
+calls survive for downstream corroboration; no population is asserted.
+
+`INCONCLUSIVE` rather than `DETECTED` is deliberate. One or two introns is not a population, and the asymmetric
+loss behind the `n_calls >= 3` floor still applies. The hatch's purpose is to stop destroying evidence, not to
+adjudicate.
+
+The `3e-3` threshold is a **preserve-the-evidence trust line, not a bearer/loss separator**. It sits above the
+presumed-loss floor on purpose: because the gate abstains rather than asserts, erring wide is the cheap
+direction, and the axis that actually separates these genomes — the minor spliceosome machinery — is not
+visible to intronIC, which is snRNA-blind by design. It also falls in the one empty band in the low-call-count
+distribution, so any value between roughly `2.7e-3` and `6.0e-3` selects the same genomes.
+
+On a 2,785-genome corpus the hatch moves **8 genomes**, all `NOT_DETECTED → INCONCLUSIVE`, and nothing with
+three or more calls: four from U12-bearing lineages (three *Mucor*, *Pythium*, *Seison*) and four from
+loss-prior ones (*Leishmania*, *Babesia*, *Porospora*). That mix is the expected shape for a gate that
+abstains. Set `lowk_gate_enabled = False` to restore v3.0 behaviour.
 
 **Ordering matters:** the **strength gate is checked before the loss ceiling**, so a genome whose `z_excess` sits *below* 2.60 (count-wise loss territory) but which has a few genuinely strong calls is **rescued to `DETECTED`** — the divergent-bearer recovery path (e.g. the oomycete *Achlya hypogyna*: `z_excess ≈ 2.13` but `cs_p95 ≈ 7.3` → `DETECTED`, snRNA-corroborated).
 

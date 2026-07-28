@@ -126,7 +126,12 @@ The per-species gate the adjudicator assigns over a genome's `P_motif` calls, on
 `motif_category` value meaning a U12-type population is present by motif — either because `z_excess ≥ 5.50` (count gate) or because the genome has a few genuinely strong calls (strength gate). It calls for downstream corroboration, not a proof of function.
 
 ### INCONCLUSIVE
-`motif_category` value for a genome whose `z_excess` lies in the `[2.60, 5.50)` gap and is not strength-rescued — the adjudicator abstains within support. Its strong-motif introns still receive `type_id = u12`; corroborate the species downstream.
+`motif_category` value meaning the adjudicator abstains. Its strong-motif introns still receive `type_id = u12`; corroborate the species downstream. Two situations produce it:
+
+1. `z_excess` lies in the `[2.60, 5.50)` gap and the genome is not strength-rescued — abstention within support; and
+2. **(v3.1)** the genome has only one or two strong calls, too few for the strength gate to run, but its strongest call is one its own U2-type background cannot account for (`min(bg_fdr) ≤ 3e-3`) — the [low-k escape hatch](Technical-algorithm#the-low-k-escape-hatch-v31). Before v3.1 these genomes fell through to `NOT_DETECTED` and had every score zeroed.
+
+Both mean the same thing operationally — *abstain, corroborate downstream* — but note that a genome labelled `INCONCLUSIVE` no longer implies `2.60 < z_excess < 5.50`.
 
 ### NOT_DETECTED
 `motif_category` value meaning the genome's strong calls are consistent with its own U2-type background. It is the only category that suppresses calls (all calls zeroed, `type_id = u2`). It is **not** itself a loss call — motif-silent divergent bearers can land here, where motif evidence alone is insufficient and orthogonal evidence (e.g. minor-snRNA presence or phylogenetic context) is needed to resolve them.
