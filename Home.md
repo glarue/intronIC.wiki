@@ -2,7 +2,7 @@
 
 # intronIC (intron <ins>I</ins>nterrogator and <ins>C</ins>lassifier)
 
-**Version 3.0.0**: a cross-species U12-type/U2-type classifier built from a raw-feature RBF-SVM motif ensemble plus a single output-level species adjudicator
+**Version 3.1.0**: a cross-species U12-type/U2-type classifier built from a raw-feature RBF-SVM motif ensemble plus a single output-level species adjudicator
 
 `intronIC` is a bioinformatics tool for extracting and classifying intron sequences as **U12-type (minor)** or **U2-type (major)** using a support vector machine trained on position-weight matrix scores.
 

@@ -1,6 +1,6 @@
 # Glossary
 
-Definitions of the biological, statistical, and software terms used across the `intronIC` v3.0.0 documentation. Terms are grouped by topic and ordered alphabetically within each group. Each entry is a single concept; where a term has a canonical home elsewhere in the wiki, that page is linked. Works cited by short form (e.g. [Moyer et al. 2020](#references)) are listed in full under [References](#references).
+Definitions of the biological, statistical, and software terms used across the `intronIC` v3.1.0 documentation. Terms are grouped by topic and ordered alphabetically within each group. Each entry is a single concept; where a term has a canonical home elsewhere in the wiki, that page is linked. Works cited by short form (e.g. [Moyer et al. 2020](#references)) are listed in full under [References](#references).
 
 ## Biology
 
@@ -154,7 +154,7 @@ The adjudicator's primary population statistic: the Poisson significance of the 
 ## Output scores
 
 ### adjusted_score
-The 0–100 calling scale, `adjusted_score = 100·P_adj`. In any non-`NOT_DETECTED` genome this equals `100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. `adjusted_score ≥ 50 ⟺ type_id = u12`. This is the adjudicated calling scale, not the removed v2.7 discount penalty. See [Output-files](Output-files#adjusted_score-0100--the-calling-scale).
+The 0–100 calling scale, `adjusted_score = 100·q_eff·P_motif` (`q_eff ∈ {0,1}`, 0 only when `motif_category = NOT_DETECTED`). In any non-`NOT_DETECTED` genome this equals `100·P_motif`; in a `NOT_DETECTED` genome all calls are zeroed. `adjusted_score ≥ 50 ⟺ type_id = u12`. This is the adjudicated calling scale, not the removed v2.7 discount penalty. See [Output-files](Output-files#adjusted_score-0100--the-calling-scale).
 
 ### family_size
 The number of introns in the intron's parent transcript (the `(N)` in an intron label). Zero-length annotation artifacts are excluded from this count.
@@ -165,8 +165,11 @@ The intron's CDS-relative position: (CDS length upstream of the intron) / (total
 ### high-confidence (HC)
 A call with `rel_score > 0`, equivalently `P_motif > 0.9` in a non-`NOT_DETECTED` genome — the strong-motif subset of U12-type calls. A `u12` `type_id` alone may include intermediate-confidence calls; filter on `rel_score > 0` for the HC subset.
 
-### q / P_adj (legacy)
-Back-compatibility columns from the superseded `q·P_motif` design. `q ∈ {0,1}` is now a binary effective gate (0 only when `motif_category = NOT_DETECTED`) and `P_adj = q·P_motif`, with the per-intron CI (`P_adj_lo`/`P_adj_hi`) collapsed to a point. They still feed `adjusted_score`/`rel_score`/`type_id`, so the chain remains load-bearing, but new consumers should read `P_motif` + `motif_category`.
+### q / P_adj (removed in v3.1.0)
+Back-compatibility columns from the superseded `q·P_motif` design, **removed from `score_info.iic` in v3.1.0** (38 → 35 columns). All four were deterministic functions of `P_motif` + `motif_category`: `q ∈ {0,1}` was a per-species constant (0 only when `motif_category = NOT_DETECTED`), `P_adj = q·P_motif`, and `P_adj_lo`/`P_adj_hi` were bit-identical to `P_adj` once the gate became binary. `adjusted_score` is now computed directly as `100·q_eff·P_motif`. Read `P_motif` + `motif_category`. Note that `type_id` moved from column 38 to 35 as a result, so parse by header name rather than position.
+
+### bg_fdr
+Report-only per-intron column (`score_info.iic`) added in v3.1.0: for each strong call (`P_motif ≥ 0.90`), the fraction of the calls at least that strong which the genome's **own** fitted U2-type background tail already accounts for — a Benjamini–Hochberg *q*-value, monotone in call strength. It is the per-intron decomposition of [`z_excess`](#z_excess), which evaluates the same arithmetic once at the call core. Read `~1` as "indistinguishable from this genome's background" and `≪1` as "the background cannot account for it"; `nan` for non-calls (those *are* the background — rank them with `P_motif`). It is populated even on `NOT_DETECTED` genomes whose scores are zeroed, which is its main use: it distinguishes a suppressed genome whose calls are uniformly background from one holding a genuine outlier, a distinction neither `z_excess` nor the saturating `P_motif` can express. No intron's own call depends on its own `bg_fdr`; the per-genome *minimum* drives the [low-k escape hatch](Technical-algorithm#the-low-k-escape-hatch-v31).
 
 ### rel_score
 `rel_score = adjusted_score − 90` (range ≈ [−90, +10]) — signed and **centered on the 90% high-confidence threshold**, not on the U12-type/U2-type boundary. `rel_score > 0` marks a high-confidence U12-type call; `rel_score < 0` means "below the 90% threshold", **not** "anti-U12-type". See [Output-files](Output-files#rel_score).

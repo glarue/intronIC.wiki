@@ -1,6 +1,6 @@
 # Technical Details
 
-This page provides a detailed technical description of `intronIC`'s algorithm, data flow, and machine learning architecture (current as of v3.0.0).
+This page provides a detailed technical description of `intronIC`'s algorithm, data flow, and machine learning architecture (current as of v3.1.0).
 
 > **Quick reference**: this page is the authoritative prose description of the scoring stages, the species-adjudicator gate logic, and the parameter defaults. The exact values are defined in the code — the adjudicator parameters and gate logic in [`src/intronIC/scoring/species_adjudicator.py`](https://github.com/glarue/intronIC/blob/main/src/intronIC/scoring/species_adjudicator.py), also stamped in the bundled model's metadata — and the model-bundle layout is documented in [`docs/v3_bundle_schema.md`](https://github.com/glarue/intronIC/blob/main/docs/v3_bundle_schema.md).
 
@@ -32,7 +32,7 @@ This page provides a detailed technical description of `intronIC`'s algorithm, d
 
 5. **Stage 5: Calling**
    - `type_id = u12` iff `P_motif ≥ 0.5` **and** `motif_category ≠ NOT_DETECTED`; only `NOT_DETECTED` suppresses calls
-   - Write `adjusted_score = 100·P_adj` (the 0–100 calling scale) and `rel_score = adjusted_score − 90`
+   - Write `adjusted_score = 100·q_eff·P_motif` (the 0–100 calling scale) and `rel_score = adjusted_score − 90`
 
 **Output:** `.score_info.iic`, `.meta.iic`, `.bed.iic`, `.introns.iic`, `.metrics.iic.json`, `.tail_model.iic.json`, plots
 
@@ -385,10 +385,10 @@ The contrast is clear when a bearer and a loss genome are placed side by side. I
 The per-intron **call** combines the two adjudicator outputs:
 
 - **`type_id = u12`** iff **`P_motif ≥ 0.5` (equivalently `adjusted_score ≥ 50`) AND `motif_category ≠ NOT_DETECTED`**; otherwise `u2`.
-- **`adjusted_score = 100·P_adj`**, where `P_adj = q·P_motif` and `q ∈ {0,1}` is a binary effective gate that is 0 **only** when `motif_category == NOT_DETECTED` (else 1). So in a non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; a `NOT_DETECTED` genome has all calls zeroed. **`adjusted_score` is the adjudicated 0–100 calling scale.**
+- **`adjusted_score = 100·q_eff·P_motif`**, where `q_eff ∈ {0,1}` is a binary effective gate that is 0 **only** when `motif_category == NOT_DETECTED` (else 1). So in a non-`NOT_DETECTED` genome `adjusted_score = 100·P_motif`; a `NOT_DETECTED` genome has all calls zeroed. **`adjusted_score` is the adjudicated 0–100 calling scale.**
 - **`rel_score = adjusted_score − 90`** (range ≈ [−90, +10]): signed and centered on the 90% high-confidence threshold. `rel_score > 0` ⇔ `adjusted_score > 90` ⇔ `P_motif > 0.9` = **high-confidence U12-type**. `rel_score < 0` means "below the 90% threshold", **not** "anti-U12-type".
 
-The `q`, `P_adj`, `P_adj_lo`, `P_adj_hi` columns in `score_info.iic` are **legacy** remnants of the superseded `q·P_motif` posterior chain, retained only for backward compatibility; new consumers should read **`P_motif` + `motif_category`**. See [Output files](Output-files#score_infoiic) for the full column semantics.
+The `q`, `P_adj`, `P_adj_lo` and `P_adj_hi` columns were **removed from `score_info.iic` in v3.1.0** (38 → 35 columns) — they were deterministic functions of `P_motif` + `motif_category`, and the `_lo`/`_hi` pair was bit-identical to `P_adj`. Read `P_motif` + `motif_category`. `type_id` moved from column 38 to 35 as a result, so parse `score_info.iic` by header name rather than by position.
 
 ---
 
